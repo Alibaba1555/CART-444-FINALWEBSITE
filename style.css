@@ -1193,7 +1193,7 @@ nav a:hover { opacity: .85; }
 .immersive-project .proj-info-col {display:none;}
 .immersive-project.details-open .proj-info-col {display:block;position:absolute;right:3vw;top:75px;bottom:35px;width:min(460px,88vw);padding:32px;background:#15130f;z-index:12;box-shadow:0 8px 40px #0009;}
 .map-project .proj-play-wrap {flex:0 0 auto;width:100%;margin:auto 0;}
-.map-project .demo-image {position:relative;inset:auto;width:100%;height:auto;object-fit:contain;}
+.map-project .demo-image {position:relative;inset:auto;width:auto;max-width:100%;height:auto;margin:0 auto;object-fit:contain;}
 @media(max-width:800px) {
  .map-project .proj-layout {display:flex;flex-direction:column;overflow:auto;padding:80px 22px 30px;gap:24px;}
  .map-project .proj-play-col {flex:none;}
@@ -1509,3 +1509,20 @@ nav a:hover { opacity: .85; }
 .proj-modes li { font-size: 16px; }
 .work-card-summary { font-size: 16px; }
 @media (max-width: 600px) { .proj-desc { font-size: 17px; } }
+
+/* Works fade in gently as they scroll into view.
+   Pure CSS scroll-driven animation: runs off the main thread; browsers
+   without support (or with reduced motion on) simply show the cards. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .works-grid .work-card {
+      animation: work-card-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+    @keyframes work-card-in {
+      from { opacity: 0; transform: translateY(28px) scale(.985); }
+      to   { opacity: 1; transform: none; }
+    }
+  }
+}

@@ -77,14 +77,25 @@ const PROJECT_DATA = {
     resourceLabel: 'Read the project essay ↗'
   },
   archipelago: {
-    summary: "A map of Montréal’s islands and waterways.",
+    summary: "An engraved chart of Montréal’s islands.",
     tag: 'Interaction Design · 2026 · Work in Progress',
     noGithub: false,
     github: 'https://github.com/Jimmy-Le/CART470Project',
     githubLabel: 'Team Repository ↗',
-    gallery: ['images/island-prototype.png', 'images/island-team.png'],
-    process: `I explored water animation and a wet-paper visual texture, then tested how an island name could emerge from the water after selection. Seagull Island is a temporary test name. Slight differences in letter position and rotation suggest floating, while the surrounding currents leave space for the text.<br><br>The linked repository contains our shared team project. My contribution focuses on water animation and island-name interactions.<br><br>The first image shows my standalone water and naming experiment. The second shows the shared team interface, which provides the context for the next integration step.`,
-    reflection: `The animation needs to support orientation without distracting from documentary content. The next step is to adapt the experiment to the shared map structure, then test readability, island switching, performance, and a reduced-motion alternative.`,
+    manualGallery: true,
+    gallery: ['images/island-chart.jpg', 'images/island-page.jpg', 'images/island-links.jpg', 'images/island-era.jpg', 'images/island-street.jpg', 'images/island-fold.jpg', 'images/island-gull.jpg', 'images/island-admin.jpg'],
+    captions: [
+      'An interactive chart of Montréal’s islands.',
+      'Each island opens into its own page, designed like a field notebook.',
+      'Islands are linked to the places they share stories with.',
+      'The same place seen across different eras.',
+      'The credits, set in a paper-cut Montréal street.',
+      'The map folds into a paper boat on the way to the credits.',
+      'Steven Gull, the project’s mascot.',
+      'An admin page where island stories are written in French and English.'
+    ],
+    process: `Hochelaga Archipelago is an interactive map of the islands around Montréal. Visitors explore the archipelago as an engraved chart, open an island to read its story, follow the links between islands, and see how the same places looked in different eras.<br><br>We are building it with our client, who writes and updates the island stories herself through an admin page in French and English. In our group, I worked on the map, the island pages, the admin tools and the credits.`,
+    reflection: `This project taught me to design around real places and real stories: every visual detail had to support the content rather than decorate it. Working with our client also made me more careful about how history is named and framed.<br><br>The project is still in progress, with testing and the handover to our client planned for the end of the term.`,
     modes: [],
     resource: 'https://alibaba1555.github.io/CART-470-Project-Journal/',
     resourceLabel: 'Read process journal ↗'
@@ -284,7 +295,7 @@ const PROJECT_DATA = {
 // Only confirmed project contexts are displayed; unknown fields remain omitted.
 const PROJECT_FACTS = {
   accessibleweather: {type: 'Group project', context: 'Coursework · CART 484', role: 'Phone web interface and Flask server on the Raspberry Pi, phone-to-station voice control, and an offline AI temperature forecast', tools: 'Python · Flask · JavaScript · Raspberry Pi · BME680 · Ridge regression', completion: 'Mid-December 2026'},
-  archipelago: {completion: 'Mid-December 2026', type: 'Group project', context: 'Coursework · CART 470', role: 'Water animation, visual material experiments, and island-name interaction prototype', tools: 'HTML · CSS · JavaScript'},
+  archipelago: {completion: 'Mid-December 2026', type: 'Group project', context: 'Coursework · CART 470', role: 'Map design and development, island pages, admin tools, and credits', tools: 'HTML · CSS · JavaScript · three.js · OpenStreetMap data'},
   cornerset: {context: 'Coursework · CART 498', role: 'UX design, user flows, interface design, and interactive prototyping', tools: 'HTML · CSS · JavaScript'},
 
   pacman: {context: 'Coursework · CART 253', role: 'Game mechanics, variation design, and programming', tools: 'JavaScript · p5.js'},
@@ -1431,14 +1442,3 @@ function openFromHash() {
 window.addEventListener('hashchange', openFromHash);
 openFromHash();
 
-// "Copy link" for the open project.
-const copyLink = document.getElementById('project-copy-link');
-if (copyLink) copyLink.addEventListener('click', async () => {
-  try {
-    await navigator.clipboard.writeText(location.href);
-    copyLink.textContent = 'Link copied ✓';
-  } catch {
-    copyLink.textContent = location.href;
-  }
-  setTimeout(() => { copyLink.textContent = 'Copy link'; }, 2200);
-});
