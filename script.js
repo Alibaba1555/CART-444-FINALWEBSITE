@@ -789,6 +789,7 @@ function cancelProjectCallbacks() {
   gameFrame.onload = null;
 }
 function openProject(card) {
+  setProjectHash(card.dataset.project);
   cancelProjectCallbacks();
   projPanel.querySelector('.proj-layout').scrollTop = 0;
   projPanel.querySelector('.proj-info-col').scrollTop = 0;
@@ -929,6 +930,7 @@ function openProject(card) {
 }
 
 function closeProject() {
+  setProjectHash(null);
   cancelProjectCallbacks();
   clearProjectVideo();
   projPanel.classList.remove('active');
@@ -1360,3 +1362,69 @@ window.addEventListener('resize',scheduleCV);
 navAbout.addEventListener('click',scheduleCV);
 aboutMode.addEventListener('click',scheduleCV);
 window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',scheduleCV);
+
+
+// ── Shareable project links (#accessible-weather) ─────────────
+// Every project gets its own address. Opening a project updates the URL;
+// visiting a link flies into the right category and opens the project.
+const slugify = t => t.split(' — ')[0].normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const PROJECT_LINKS = {};          // slug → {project, blob}
+const PROJECT_SLUGS = {};          // project id → slug
+document.querySelectorAll('.blob[data-works]').forEach(blob => {
+  JSON.parse(blob.dataset.works).forEach(w => {
+    if (!w.project) return;
+    const slug = slugify(w.title);
+    PROJECT_LINKS[slug] = { project: w.project, blob };
+    PROJECT_SLUGS[w.project] = slug;
+  });
+});
+
+function setProjectHash(projectId) {
+  const slug = projectId && PROJECT_SLUGS[projectId];
+  const url = location.pathname + location.search + (slug ? '#' + slug : '');
+  if (url !== location.pathname + location.search + location.hash) history.replaceState(null, '', url);
+}
+
+function whenReady(test, then, timeout = 4000) {
+  const start = performance.now();
+  (function poll() {
+    if (test()) return then();
+    if (performance.now() - start < timeout) setTimeout(poll, 60);
+  })();
+}
+
+function openFromHash() {
+  const target = PROJECT_LINKS[decodeURIComponent(location.hash.slice(1))];
+  if (!target) return;
+  const openCard = () => {
+    const card = worksGrid.querySelector(`.work-card.featured[data-project="${target.project}"]`);
+    if (card && !projPanel.classList.contains('active')) openProject(card);
+  };
+  if (activeBlob === target.blob) return whenReady(() => panel.classList.contains('active'), openCard);
+  const fly = delay => setTimeout(() => {
+    target.blob.click();
+    whenReady(() => panel.classList.contains('active'), () => setTimeout(openCard, 250));
+  }, delay);
+  if (activeBlob) {                 // another category is open: close it first
+    if (projPanel.classList.contains('active')) closeProject();
+    setTimeout(() => closeBtn.click(), 300);
+    whenReady(() => !activeBlob && !document.querySelector('.blob.flying-js'), () => fly(900), 6000);
+    return;
+  }
+  fly(700);                         // let the home scene appear, then fly in
+}
+window.addEventListener('hashchange', openFromHash);
+openFromHash();
+
+// "Copy link" for the open project.
+const copyLink = document.getElementById('project-copy-link');
+if (copyLink) copyLink.addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(location.href);
+    copyLink.textContent = 'Link copied ✓';
+  } catch {
+    copyLink.textContent = location.href;
+  }
+  setTimeout(() => { copyLink.textContent = 'Copy link'; }, 2200);
+});
