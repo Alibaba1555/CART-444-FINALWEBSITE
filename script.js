@@ -53,15 +53,28 @@ document.addEventListener('visibilitychange', () => {
 
 const PROJECT_DATA = {
   accessibleweather: {
-    summary: "Weather readings with spoken alerts.",
+    summary: "A talking weather station, controlled from the phone.",
     tag: 'Accessible Interaction Design · 2026 · Work in Progress',
-    noGithub: true,
+    noGithub: false,
+    github: 'https://sherwinduran.github.io/dcart484-weatherStation/software.html',
+    githubLabel: 'Team website · Software page ↗',
     manualGallery: true,
-    gallery: ['images/IMG_4485.mov', 'images/weather-hardware.png', 'images/weather-interface.png', 'images/weather-controller.png', 'images/weather-sensor.png', 'images/weather-concept.png'],
-    captions: ['Hardware prototype — video demonstration. Use the player controls to play or pause.', 'Hardware prototype in progress — Raspberry Pi, speakers, wiring and tactile buttons.', 'Interface prototype — large type, high contrast, and weather readings; the local gas sensor is not connected to this interface yet.', 'Hardware concept — proposed tactile controls for speech, volume, navigation, and confirmation.', 'BME680 test — local sensor readings captured in the terminal; integration is in progress.', 'AI-assisted concept illustration — an imagined interaction with the device, not a photograph of a completed prototype.'],
-    process: `Our team is developing the project around the needs of a user with a visual impairment. The interface uses large type, strong contrast, and a simple hierarchy to make weather readings easier to find. The hardware concept explores a large speak button, volume controls, and tactile navigation with spoken feedback.<br><br>The video and hardware photograph document the prototype in progress. The remaining images show separate parts of the work: a weather interface prototype, an annotated controller concept, and a BME680 sensor test. The final image is an AI-assisted illustration of the intended interaction. These components are still being brought together.`,
-    reflection: `Designing for a specific access need means reconsidering what can be read, felt, and heard. A visually simple interface is only one part of the experience; controls and feedback also need to be clear and predictable. The next steps are hardware and software integration, followed by evaluation with the intended user and further refinement.`,
-    modes: []
+    posters: {'images/weather-phone-control.mp4': 'images/weather-phone-control-poster.jpg'},
+    gallery: ['images/weather-phone-control.mp4', 'images/weather-final.jpg', 'images/weather-phone-page.jpg', 'images/weather-forecast.jpg', 'images/weather-inside.jpg', 'images/weather-build.jpg', 'images/weather-soldering.jpg'],
+    captions: [
+      'Final demo — pressing a reading on the phone makes the station say it aloud through its own speaker. Sound on.',
+      'The finished station: Raspberry Pi, BME680 sensor, speaker, four buttons and two knobs in a weatherproof box.',
+      'The French phone page in high contrast: buttons that make the station speak, and the station voice settings, all named for TalkBack.',
+      'The AI temperature forecast compared with the original formula and what actually happened (Montréal, autumn 2026).',
+      'Inside the station: the Pi with its speaker board, wiring, and the control board.',
+      'Planning the control board layout before soldering.',
+      'Soldering the boards in the lab.'
+    ],
+    process: `We designed the station with Jérôme, who has been blind since birth and listens to his screen reader at about three times normal speed. Early feedback replaced a joystick and menu with four direct buttons, and removed tactile stickers he did not need.<br><br>I built the software between the sensor and his phone: a Flask server on the Pi that records a reading every five minutes, a French phone page designed for TalkBack, and a local link that lets the phone make the station speak. When our final review showed the physical buttons were too fragile, the phone became the station’s controller.<br><br>With no budget for wind or rain sensors, I replaced my first formula forecast with a small ridge-regression model trained on four years of Environment Canada data. It runs offline on the Pi and cut the 12-hour temperature error by about 32%.`,
+    reflection: `Designing for one person changed how I check my work. A symbol that looks clear can be read badly, and a speech rate that felt comfortable to me was too slow for him. I now treat what the screen reader announces as the real interface.<br><br>The AI is not right every time, so the page says so. The project is still being updated: we plan another update of the AI model after December 13 if the station has not yet been handed over to Jérôme. Further steps are testing the phone controls with him at home, sturdier buttons, and retraining the model on the station’s own readings.`,
+    modes: [],
+    resource: 'https://alibaba1555.github.io/CART484-Final-essay/',
+    resourceLabel: 'Read the project essay ↗'
   },
   archipelago: {
     summary: "A map of Montréal’s islands and waterways.",
@@ -79,10 +92,10 @@ const PROJECT_DATA = {
   cornerset: {
     summary: "Find live street performances nearby.",
     journal: 'https://alibaba1555.github.io/CART-498-Project-Journal/#week-05',
-    tag: 'UX & Interface Design · 2026 · Work in Progress',
+    tag: 'UX & Interface Design · 2026',
     noGithub: true,
     process: `The prototype explores two connected journeys: a performer setting up a street performance and an audience member discovering nearby music. Iterations focus on map filtering, performer profiles, short audio previews, and the flow from discovery to support.`,
-    reflection: `This is an interface prototype. Payments and Face ID are simulated, and the project is still being refined. Current work focuses on clearer proximity feedback and a Moment Ticket that records an encounter.`,
+    reflection: `This is an interface prototype: payments and Face ID are simulated. The final version adds clearer proximity feedback and a Moment Ticket that records an encounter between a performer and their audience.`,
     modes: [],
     resource: 'https://alibaba1555.github.io/CART-498-Prototype-Project-Corner-Set/',
     resourceLabel: 'Open in new tab ↗'
@@ -137,7 +150,7 @@ const PROJECT_DATA = {
   },
   quixote: {
     summary: "Two silhouettes share one book cover.",
-    tag: 'Design · 2023 · Book Cover',
+    tag: 'Graphic Design · 2023 · Book Cover',
     noGithub: true,
     gallery: ['images/D1.png'],
     process: `The composition uses the relationship between filled shapes and empty space to bring different figures into the same image. A smaller rider is set against a much larger silhouette, while the limited palette keeps attention on their outlines.`,
@@ -146,7 +159,7 @@ const PROJECT_DATA = {
   },
   poster: {
     summary: "A portrait made with film stills.",
-    tag: 'Design · 2023 · Film Poster',
+    tag: 'Graphic Design · 2023 · Film Poster',
     noGithub: true,
     gallery: ['images/D2.png'],
     process: `I arranged the film stills into a repeated grid and layered a larger cutout portrait over them. The director's name anchors the top of the composition, while the ladder and smaller figure extend the collage toward the foreground.`,
@@ -270,9 +283,9 @@ const PROJECT_DATA = {
 
 // Only confirmed project contexts are displayed; unknown fields remain omitted.
 const PROJECT_FACTS = {
-  accessibleweather: {type: 'Group project', context: 'Coursework · CART 484', role: 'Interface prototyping and accessible information presentation within a collaborative hardware and software project', tools: 'HTML · CSS · JavaScript · Raspberry Pi · BME680', completion: 'Mid-December 2026'},
+  accessibleweather: {type: 'Group project', context: 'Coursework · CART 484', role: 'Phone web interface and Flask server on the Raspberry Pi, phone-to-station voice control, and an offline AI temperature forecast', tools: 'Python · Flask · JavaScript · Raspberry Pi · BME680 · Ridge regression', completion: 'Mid-December 2026'},
   archipelago: {completion: 'Mid-December 2026', type: 'Group project', context: 'Coursework · CART 470', role: 'Water animation, visual material experiments, and island-name interaction prototype', tools: 'HTML · CSS · JavaScript'},
-  cornerset: {completion: 'Mid-December 2026', context: 'Coursework · CART 498', role: 'UX design, user flows, interface design, and interactive prototyping', tools: 'HTML · CSS · JavaScript'},
+  cornerset: {context: 'Coursework · CART 498', role: 'UX design, user flows, interface design, and interactive prototyping', tools: 'HTML · CSS · JavaScript'},
 
   pacman: {context: 'Coursework · CART 253', role: 'Game mechanics, variation design, and programming', tools: 'JavaScript · p5.js'},
   parkour: {context: 'Coursework · CART 263 · Early 2025', role: 'Gameplay design and programming', tools: 'JavaScript · Phaser'},
@@ -699,6 +712,7 @@ const demoImage = document.getElementById('demo-image');
 // Gallery state
 let galleryImages = [];
 let galleryCaptions = [];
+let galleryPosters = {};
 let galleryIndex  = 0;
 let galleryTimer  = null;
 let galleryManual = false;
@@ -715,6 +729,7 @@ function clearProjectVideo() {
   demoVideo.pause();
   demoVideo.hidden = true;
   demoVideo.removeAttribute('src');
+  demoVideo.removeAttribute('poster');
   demoVideo.load();
 }
 clearProjectVideo();
@@ -739,6 +754,7 @@ function showGalleryFrame(idx) {
   if (isVideo) {
     demoImage.removeAttribute('src');
     demoVideo.hidden = false;
+    if (galleryPosters[src]) demoVideo.poster = galleryPosters[src];
     demoVideo.src = src;
     external.href = src;
     external.textContent = 'Video not playing? Open the original file ↗';
@@ -863,6 +879,7 @@ function openProject(card) {
     // ── Image gallery mode ──────────────────────────────────────
     galleryImages = data.gallery;
     galleryCaptions = data.captions || [];
+    galleryPosters = data.posters || {};
     galleryIndex  = 0;
 
     // Build dot indicators

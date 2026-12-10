@@ -1496,3 +1496,16 @@ nav a:hover { opacity: .85; }
 .work-card .work-status { gap: 5px 12px; margin: 9px 0; }
 .work-card .work-status-badge { padding: 4px 8px; font-size: 10px; }
 .work-card .work-status-date { font-size: 13px; }
+
+/* Readability pass (Dec 2026): larger, higher-contrast text in project pages.
+   Remove this block to return to the previous sizes. */
+.proj-desc { font-size: 18px; opacity: .82; line-height: 1.65; }
+.project-facts { font-size: 16px; }
+.project-facts dt { opacity: .72; }
+.proj-controls-hint { font-size: 13px; letter-spacing: .12em; opacity: .62; line-height: 1.6; }
+.proj-tag { font-size: 12px; opacity: .62; }
+.proj-modes-label { font-size: 12px; opacity: .58; }
+.proj-gh-link { font-size: 13px; opacity: .72; }
+.proj-modes li { font-size: 16px; }
+.work-card-summary { font-size: 16px; }
+@media (max-width: 600px) { .proj-desc { font-size: 17px; } }
