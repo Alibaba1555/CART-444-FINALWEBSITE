@@ -148,23 +148,22 @@ const PROJECT_DATA = {
       { n: '04', title: 'Editorial composition', sub: 'Text and illustrated spreads' }
     ]
   },
-  quixote: {
-    summary: "Two silhouettes share one book cover.",
-    tag: 'Graphic Design · 2023 · Book Cover',
+  graphicdesign: {
+    summary: "A book cover and a film poster.",
+    tag: 'Graphic Design · 2023 · Book Cover · Film Poster',
+    systemsLabel: 'About the Work',
     noGithub: true,
-    gallery: ['images/D1.png'],
-    process: `The composition uses the relationship between filled shapes and empty space to bring different figures into the same image. A smaller rider is set against a much larger silhouette, while the limited palette keeps attention on their outlines.`,
-    reflection: `The cover explores how much a silhouette can communicate with very little detail. The contrast in scale creates a tension between the figure and the world imagined around it.`,
-    modes: []
-  },
-  poster: {
-    summary: "A portrait made with film stills.",
-    tag: 'Graphic Design · 2023 · Film Poster',
-    noGithub: true,
-    gallery: ['images/D2.png'],
-    process: `I arranged the film stills into a repeated grid and layered a larger cutout portrait over them. The director's name anchors the top of the composition, while the ladder and smaller figure extend the collage toward the foreground.`,
-    reflection: `The main challenge in this composition is hierarchy: the portrait and title need to remain clear within a dense collection of images. The repeated grid provides structure, while the overlapping figures break its regularity.`,
-    modes: []
+    gallery: ['images/D1.png', 'images/D2.png'],
+    captions: [
+      'Don Quixote — a book cover built on negative space: two silhouettes share one image.',
+      'Roberto Rossellini — a tribute poster: a portrait made with a collage of film stills.'
+    ],
+    process: `<strong>Don Quixote.</strong> The composition uses the relationship between filled shapes and empty space to bring different figures into the same image. A smaller rider is set against a much larger silhouette, while the limited red-and-gold palette keeps attention on their outlines.<br><br><strong>Roberto Rossellini.</strong> I arranged the film stills into a repeated grid and layered a larger cutout portrait over them. The director's name anchors the top of the composition, while the ladder and smaller figure extend the collage toward the foreground.`,
+    reflection: `Both pieces are about how much an image can say with little: the cover with a silhouette and almost no detail, the poster by keeping a clear hierarchy inside a dense collage. The repeated grid gives the poster structure, while the overlapping figures break its regularity.`,
+    modes: [
+      { n: '01', title: 'Don Quixote', sub: 'Negative-space book cover' },
+      { n: '02', title: 'Roberto Rossellini', sub: 'Film-still collage poster' }
+    ]
   },
   puppet: {
     summary: "Shadow puppets in an ink-wash landscape.",
@@ -264,9 +263,10 @@ const PROJECT_DATA = {
       'images/week11 1.png',
       'images/week11 2.png',
       'images/week11 3.png',
-      'images/week11 51.gif',
-      'images/week11 71.gif'
+      'images/soulslike-51.mp4',
+      'images/soulslike-71.mp4'
     ],
+    posters: {'images/soulslike-51.mp4': 'images/soulslike-51-poster.jpg', 'images/soulslike-71.mp4': 'images/soulslike-71-poster.jpg'},
     process: `This project was first created as an early prototype in 2023, but at that time it remained unfinished. Recently, I returned to it and finally had the chance to turn it into a more complete playable experience.<br><br>The main focus was building a combat loop that feels heavier and more deliberate. I developed a moveset with two light attacks and four heavy combo attacks, while also adding a dodge roll so the player could avoid enemy attacks and create openings.<br><br>The overall structure is linear: the player progresses from point A to point B through a sequence of encounters. Rather than building a large world, I focused on creating a small but complete slice of a soul-like experience.`,
     reflection: `What matters most in this project is not scale, but rhythm. Once dodge timing, attack commitment, and enemy pressure are introduced, even a short level can start to feel tense and intentional.<br><br>At its current stage, the game already forms a full loop: movement, combat, enemy encounters, and a boss at the end. At the same time, it still feels like a test space rather than a fully polished game.<br><br>If I continue developing it, I would improve enemy behavior, attack feedback, and encounter pacing so the combat feels more readable, punishing, and satisfying.`,
     modes: [
@@ -295,8 +295,7 @@ const PROJECT_FACTS = {
   recipe: {role: 'Interface and recipe-generation workflow', tools: 'OpenAI API'},
   jukebox: {role: 'Patch development and sound synthesis', tools: 'Max/MSP · Node.js · OpenAI API'},
   puppet: {role: 'Illustration and animation', tools: 'Adobe Animate'},
-  quixote: {role: 'Negative-space composition and book cover design'},
-  poster: {role: 'Image collage, typography, and poster composition'},
+  graphicdesign: {role: 'Negative-space composition, image collage, typography and layout'},
   environment: {role: 'Environment design and spatial composition', tools: 'Unreal Engine 4'},
   soulslike: {role: 'Combat systems and encounter design', tools: 'Unreal Engine 4'}
 };
@@ -728,6 +727,9 @@ mediaWrap.appendChild(demoVideo);
 function clearProjectVideo() {
   demoVideo.pause();
   demoVideo.hidden = true;
+  demoVideo.onended = null;
+  demoVideo.controls = true;
+  demoVideo.muted = false;
   demoVideo.removeAttribute('src');
   demoVideo.removeAttribute('poster');
   demoVideo.load();
@@ -755,7 +757,17 @@ function showGalleryFrame(idx) {
     demoImage.removeAttribute('src');
     demoVideo.hidden = false;
     if (galleryPosters[src]) demoVideo.poster = galleryPosters[src];
+    demoVideo.setAttribute('aria-label', galleryCaptions[galleryIndex] || 'Project video ' + (galleryIndex + 1));
     demoVideo.src = src;
+    if (!galleryManual) {
+      // Auto gallery: behave like the old GIFs (muted, no controls), but wait
+      // for the clip to finish before moving on.
+      stopGalleryAuto();
+      demoVideo.controls = false;
+      demoVideo.muted = true;
+      demoVideo.onended = () => { showGalleryFrame(galleryIndex + 1); startGalleryAuto(); };
+      demoVideo.play().catch(() => { demoVideo.controls = true; });
+    }
     external.href = src;
     external.textContent = 'Video not playing? Open the original file ↗';
   } else {
@@ -775,6 +787,8 @@ function showGalleryFrame(idx) {
 function startGalleryAuto() {
   stopGalleryAuto();
   if (galleryManual || !projPanel.classList.contains('active')) return;
+  // A playing clip advances the gallery itself when it ends.
+  if (/\.(mov|mp4|webm)$/i.test(galleryImages[galleryIndex] || '')) return;
   galleryTimer = setInterval(() => showGalleryFrame(galleryIndex + 1), 3200);
 }
 function stopGalleryAuto() {
