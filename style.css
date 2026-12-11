@@ -1260,8 +1260,9 @@ nav a:hover { opacity: .85; }
 .photo-panel.active {clip-path:none;transform:translateX(0);}
 
 /* Immediate press feedback on the inner shape, independent of its floating transform. */
-.blob .blob-shape {transition:scale .12s ease,filter .12s ease;}
-.blob:not(.flying-js):active .blob-shape {scale:.97;filter:brightness(1.08);}
+.blob .blob-shape {transition:scale .14s cubic-bezier(.3,.7,.4,1),filter .14s ease;-webkit-tap-highlight-color:transparent;}
+.blob.is-pressed:not(.flying-js) .blob-shape {scale:1.08 .9;filter:brightness(1.1);}
+.blob {-webkit-tap-highlight-color:transparent;touch-action:manipulation;}
 .photo-panel.from-home {transform:none;opacity:0;visibility:hidden;transition:opacity .38s ease,visibility .38s;}
 .photo-panel.from-home.active {transform:none;opacity:1;visibility:visible;}
 @media(prefers-reduced-motion:reduce) {.blob .blob-shape,.photo-panel.from-home {transition:none!important;}}

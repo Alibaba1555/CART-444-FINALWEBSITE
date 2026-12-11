@@ -95,7 +95,7 @@ const PROJECT_DATA = {
       'An admin page where island stories are written in French and English.'
     ],
     process: `Hochelaga Archipelago is an interactive map of the islands around Montréal. Visitors explore the archipelago as an engraved chart, open an island to read its story, follow the links between islands, and see how the same places looked in different eras.<br><br>We are building it with our client, who writes and updates the island stories herself through an admin page in French and English. In our group, I worked on the map, the island pages, the admin tools and the credits.`,
-    reflection: `This project taught me to design around real places and real stories: every visual detail had to support the content rather than decorate it. Working with our client also made me more careful about how history is named and framed.<br><br>The project is still in progress, with testing and the handover to our client planned for the end of the term.`,
+    reflection: `This project taught me to design around real places and real stories: every visual detail had to support the content rather than decorate it. Working with our client also made me more careful about how history is named and framed.<br><br>The project is still in progress, with testing and the handover to our client planned for January 2027.`,
     modes: [],
     resource: 'https://alibaba1555.github.io/CART-470-Project-Journal/',
     resourceLabel: 'Read process journal ↗'
@@ -294,8 +294,8 @@ const PROJECT_DATA = {
 
 // Only confirmed project contexts are displayed; unknown fields remain omitted.
 const PROJECT_FACTS = {
-  accessibleweather: {type: 'Group project', context: 'Coursework · CART 484', role: 'Phone web interface and Flask server on the Raspberry Pi, phone-to-station voice control, and an offline AI temperature forecast', tools: 'Python · Flask · JavaScript · Raspberry Pi · BME680 · Ridge regression', completion: 'Mid-December 2026'},
-  archipelago: {completion: 'Mid-December 2026', type: 'Group project', context: 'Coursework · CART 470', role: 'Map design and development, island pages, admin tools, and credits', tools: 'HTML · CSS · JavaScript · three.js · OpenStreetMap data'},
+  accessibleweather: {type: 'Group project', context: 'Coursework · CART 484', role: 'Phone web interface and Flask server on the Raspberry Pi, phone-to-station voice control, and an offline AI temperature forecast', tools: 'Python · Flask · JavaScript · Raspberry Pi · BME680 · Ridge regression', completion: 'January 2027'},
+  archipelago: {completion: 'January 2027', type: 'Group project', context: 'Coursework · CART 470', role: 'Map design and development, island pages, admin tools, and credits', tools: 'HTML · CSS · JavaScript · three.js · OpenStreetMap data'},
   cornerset: {context: 'Coursework · CART 498', role: 'UX design, user flows, interface design, and interactive prototyping', tools: 'HTML · CSS · JavaScript'},
 
   pacman: {context: 'Coursework · CART 253', role: 'Game mechanics, variation design, and programming', tools: 'JavaScript · p5.js'},
@@ -536,6 +536,7 @@ let activeBlob = null;
 let lastFlight = {};
 
 function flyBlob(blob) {
+  releaseBlobPress(blob, true);
   const id = blob.id;
   const pathEl = blob.querySelector('path');
   const rect = blob.getBoundingClientRect();
@@ -1442,3 +1443,44 @@ function openFromHash() {
 window.addEventListener('hashchange', openFromHash);
 openFromHash();
 
+
+
+/* ── Press feedback on the home blobs ─────────────────────────
+   The shape flattens under the pointer, then springs back as it
+   launches (or settles if the press is abandoned). */
+const pressMotionOff = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+function pressBlob(blob, e) {
+  if (activeBlob || document.querySelector('.blob.flying-js')) return;
+  if (e.button !== undefined && e.button !== 0) return;
+  const shape = blob.querySelector('.blob-shape');
+  shape.getAnimations().forEach(a => a.cancel());
+  blob.classList.add('is-pressed');
+}
+
+function releaseBlobPress(blob, launching) {
+  const shape = blob.querySelector('.blob-shape');
+  const wasPressed = blob.classList.contains('is-pressed');
+  blob.classList.remove('is-pressed');
+  if (pressMotionOff.matches) return;
+  if (!wasPressed && !launching) return;
+  // Spring from the squashed pose; a launch overshoots taller to lead the flight.
+  const from = wasPressed ? '1.08 .9' : '1 1';
+  shape.animate(launching ? [
+    { scale: from }, { scale: '.93 1.1', offset: .35 }, { scale: '1.03 .97', offset: .7 }, { scale: '1 1' }
+  ] : [
+    { scale: from }, { scale: '.97 1.04', offset: .45 }, { scale: '1 1' }
+  ], { duration: launching ? 480 : 380, easing: 'ease-out' });
+}
+
+document.querySelectorAll('.blob').forEach(blob => {
+  blob.addEventListener('pointerdown', e => pressBlob(blob, e));
+  // Dragging off while still held abandons the press. (A lifted finger also
+  // fires pointerleave, but before click, so it must not cancel the launch.)
+  blob.addEventListener('pointerleave', e => { if (e.buttons) releaseBlobPress(blob, false); });
+  blob.addEventListener('pointercancel', () => releaseBlobPress(blob, false));
+  // If no click follows the release, settle back on our own.
+  blob.addEventListener('pointerup', () => setTimeout(() => {
+    if (blob.classList.contains('is-pressed')) releaseBlobPress(blob, false);
+  }, 400));
+});
