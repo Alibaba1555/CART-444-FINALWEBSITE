@@ -1527,3 +1527,11 @@ nav a:hover { opacity: .85; }
     }
   }
 }
+
+/* About: Back sits top-right like every other section; the view toggle moves left. */
+.about-back {left:auto;right:96px;}
+.about-mode {right:auto;left:96px;}
+@media (max-width: 1100px), (pointer: coarse) and (max-width: 1400px) {
+  .about-back {left:auto;right:var(--gutter);}
+  .about-mode {right:auto;left:var(--gutter);}
+}

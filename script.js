@@ -561,7 +561,8 @@ function flyBlob(blob) {
   let floodStarted=false;
   function frame(now) {
     if (activeBlob !== blob) return;
-    const progress=Math.min((now-start)/duration,1);
+    // rAF time can trail performance.now() by a frame; never let progress go negative.
+    const progress=Math.max(0,Math.min((now-start)/duration,1));
     const travel=progress*progress*(3-2*progress);
     const moving=new DOMMatrix(matrix.toString());
     moving.m42=matrix.m42-travel*totalTravel;
@@ -808,6 +809,13 @@ function stopGalleryAuto() {
 }
 
 let frameFallback, projectCleanup;
+// Navigate the preview without adding browser history entries, so Back
+// closes the project instead of stepping back inside the embedded game.
+function setFrameSrc(url) {
+  const target = url || 'about:blank';
+  try { gameFrame.contentWindow.location.replace(target); }
+  catch (e) { gameFrame.src = target; }
+}
 function cancelProjectCallbacks() {
   clearTimeout(galleryPending);
   clearTimeout(frameFallback);
@@ -890,7 +898,7 @@ function openProject(card) {
   clearProjectVideo();
   galleryManual = !!data.manualGallery;
   stopGalleryAuto();
-  gameFrame.src = '';
+  setFrameSrc('');
   demoImage.classList.remove('active');
   demoImage.style.opacity = '1';
   demoImage.removeAttribute('src');
@@ -940,7 +948,7 @@ function openProject(card) {
     ghExternal.href = play;
     ghExternal.textContent = 'Open in new tab ↗';
     galleryPending = setTimeout(() => {
-      gameFrame.src = play;
+      setFrameSrc(play);
       const hide = () => gamePH.classList.add('hidden');
       gameFrame.onload = hide;
       frameFallback = setTimeout(hide, 5000);
@@ -962,7 +970,7 @@ function closeProject() {
   projPanel.classList.remove('active');
   stopGalleryAuto();
   projectCleanup = setTimeout(() => {
-    gameFrame.src = '';
+    setFrameSrc('');
     demoImage.classList.remove('active');
     demoImage.removeAttribute('src');
     gamePH.classList.remove('hidden');
@@ -1406,42 +1414,152 @@ document.querySelectorAll('.blob[data-works]').forEach(blob => {
   });
 });
 
-function setProjectHash(projectId) {
-  const slug = projectId && PROJECT_SLUGS[projectId];
-  const url = location.pathname + location.search + (slug ? '#' + slug : '');
-  if (url !== location.pathname + location.search + location.hash) history.replaceState(null, '', url);
+/* ── An address for every section ─────────────────────────────
+   #/about · #/contact · #/photography · #/design · #/computing · #/game
+   and a project inside its section, e.g. #/design/corner-set.
+   Each step opened on the page adds a browser history entry, so the
+   browser's Back (and a mouse's side button) closes it again, the
+   on-page "← Back" buttons do the same, and any address can be shared
+   or opened directly. Hash addresses need no server set-up on GitHub
+   Pages and keep working when index.html is opened from disk. */
+const SECTION_SLUGS = {
+  'blob-photography': 'photography', 'blob-design': 'design',
+  'blob-other': 'computing', 'blob-game': 'game'
+};
+const SECTION_BLOBS = {};
+Object.entries(SECTION_SLUGS).forEach(([id, slug]) => { SECTION_BLOBS[slug] = document.getElementById(id); });
+
+let currentProjectId = null;
+function setProjectHash(projectId) { currentProjectId = projectId || null; }  // called by open/closeProject
+
+let uiRoute = '';          // the address the page is currently showing
+let routing = false;       // true while the page is being driven to an address
+let backPending = false;
+
+function routeFromHash() {
+  const h = decodeURIComponent(location.hash.replace(/^#\/?/, '')).replace(/\/+$/, '');
+  if (PROJECT_LINKS[h]) return SECTION_SLUGS[PROJECT_LINKS[h].blob.id] + '/' + h;  // old #slug links
+  return h;
+}
+const parseRoute = r => { const [section = '', project = ''] = r.split('/'); return {section, project}; };
+const parentRoute = r => parseRoute(r).project ? parseRoute(r).section : '';
+const urlFor = r => r ? '#/' + r : location.pathname + location.search;
+const sleep = ms => new Promise(res => setTimeout(res, ms));
+const waitFor = (test, timeout = 6000) => new Promise(res => {
+  const t0 = performance.now();
+  (function poll() { if (test() || performance.now() - t0 > timeout) return res(); setTimeout(poll, 50); })();
+});
+
+function pushRoute(r) {
+  if (routing || r === uiRoute) return;
+  uiRoute = r;
+  history.pushState({pf: 1, depth: (history.state?.depth || 0) + 1}, '', urlFor(r));
 }
 
-function whenReady(test, then, timeout = 4000) {
-  const start = performance.now();
-  (function poll() {
-    if (test()) return then();
-    if (performance.now() - start < timeout) setTimeout(poll, 60);
-  })();
-}
+// Opening something on the page records its address (these run after the
+// handlers that actually open it).
+Object.entries(SECTION_SLUGS).forEach(([id, slug]) => {
+  SECTION_BLOBS[slug].addEventListener('click', () => { if (activeBlob?.id === id) pushRoute(slug); });
+});
+document.addEventListener('click', e => {
+  if (e.target.closest('.work-card.featured') && activeBlob && currentProjectId)
+    pushRoute(SECTION_SLUGS[activeBlob.id] + '/' + PROJECT_SLUGS[currentProjectId]);
+});
+navAbout.addEventListener('click', () => pushRoute('about'));
+navContact.addEventListener('click', () => { if (contactOpen) pushRoute('contact'); });
 
-function openFromHash() {
-  const target = PROJECT_LINKS[decodeURIComponent(location.hash.slice(1))];
-  if (!target) return;
-  const openCard = () => {
-    const card = worksGrid.querySelector(`.work-card.featured[data-project="${target.project}"]`);
-    if (card && !projPanel.classList.contains('active')) openProject(card);
-  };
-  if (activeBlob === target.blob) return whenReady(() => panel.classList.contains('active'), openCard);
-  const fly = delay => setTimeout(() => {
-    target.blob.click();
-    whenReady(() => panel.classList.contains('active'), () => setTimeout(openCard, 250));
-  }, delay);
-  if (activeBlob) {                 // another category is open: close it first
-    if (projPanel.classList.contains('active')) closeProject();
-    setTimeout(() => closeBtn.click(), 300);
-    whenReady(() => !activeBlob && !document.querySelector('.blob.flying-js'), () => fly(900), 6000);
-    return;
+// Every on-page Back (also reached through Esc) becomes a history step.
+const BACK_BUTTONS = [closeBtn, projBack, photoBack, aboutBack, contactBack];
+document.addEventListener('click', e => {
+  if (routing) return;
+  if (!BACK_BUTTONS.some(btn => btn.contains(e.target))) return;
+  e.stopPropagation();
+  e.preventDefault();
+  goBack();
+}, true);
+
+function goBack() {
+  if (!uiRoute || backPending) return;
+  if (history.state?.pf && history.state.depth > 0) {
+    backPending = true;
+    history.back();
+  } else {                       // arrived here directly: step up to the parent
+    history.replaceState({pf: 1, depth: 0}, '', urlFor(parentRoute(uiRoute)));
+    // Run after this click finishes: a button's click() is ignored while
+    // that same button is still dispatching a click.
+    setTimeout(syncToAddress, 0);
   }
-  fly(700);                         // let the home scene appear, then fly in
 }
-window.addEventListener('hashchange', openFromHash);
-openFromHash();
+
+let syncing = null;
+function syncToAddress() {
+  backPending = false;
+  if (syncing) { syncing.again = true; return; }
+  syncing = {again: false};
+  routing = true;
+  driveTo(routeFromHash()).catch(() => {}).finally(() => {
+    routing = false;
+    const again = syncing.again;
+    syncing = null;
+    if (again) syncToAddress();
+  });
+}
+window.addEventListener('popstate', syncToAddress);
+window.addEventListener('hashchange', () => { if (routeFromHash() !== uiRoute) syncToAddress(); });
+
+const homeIdle = () => !activeBlob && !document.querySelector('.blob.flying-js') &&
+  !contactOpen && !aboutPanel.classList.contains('active');
+
+async function driveTo(target) {
+  let {section, project} = parseRoute(target);
+  if (!SECTION_BLOBS[section] && section !== 'about' && section !== 'contact') section = '';
+  const link = PROJECT_LINKS[project];
+  if (!section || !link || SECTION_SLUGS[link.blob.id] !== section) project = '';
+  target = project ? section + '/' + project : section;
+  const cur = parseRoute(uiRoute);
+
+  if (target !== uiRoute) {
+    if (lightbox.open) lightbox.close();
+    // 1. Close whatever is open but not part of the target.
+    if (cur.project && (cur.section !== section || cur.project !== project)) {
+      projBack.click();
+      uiRoute = cur.section;
+      await sleep(project && cur.section === section ? 450 : 300);
+    }
+    if (cur.section && cur.section !== section) {
+      if (cur.section === 'about') aboutBack.click();
+      else if (cur.section === 'contact') contactBack.click();
+      else if (cur.section === 'photography') photoBack.click();
+      else closeBtn.click();
+      uiRoute = '';
+      await waitFor(homeIdle);
+    }
+    // 2. Open the target section, then the project inside it.
+    if (section && parseRoute(uiRoute).section !== section) {
+      if (section === 'about') navAbout.click();
+      else if (section === 'contact') {
+        navContact.click();
+        await waitFor(() => contactPanel.classList.contains('active'));
+      } else {
+        await waitFor(() => !document.querySelector('.blob.flying-js'));
+        SECTION_BLOBS[section].click();
+        await waitFor(() => panel.classList.contains('active') || photoPanel.classList.contains('active'));
+      }
+      uiRoute = section;
+    }
+    if (project && uiRoute !== target) {
+      await sleep(250);
+      const card = worksGrid.querySelector(`.work-card.featured[data-project="${link.project}"]`);
+      if (card) { openProject(card); uiRoute = target; }
+    }
+  }
+  // Also rewrites old-style #slug links to the #/section/slug form.
+  if (location.hash !== (uiRoute ? '#/' + uiRoute : '')) history.replaceState(history.state, '', urlFor(uiRoute));
+}
+
+// Opening the site at an address: let the home scene appear, then go there.
+history.replaceState({pf: 1, depth: 0}, '', location.href);
+if (routeFromHash()) setTimeout(syncToAddress, 700);
 
 
 
