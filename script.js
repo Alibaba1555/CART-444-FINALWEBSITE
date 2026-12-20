@@ -102,7 +102,7 @@ const PROJECT_DATA = {
   },
   cornerset: {
     summary: "Find live street performances nearby.",
-    journal: 'https://alibaba1555.github.io/CART-498-Project-Journal/#week-05',
+    journal: 'https://alibaba1555.github.io/CART-498-Project-Journal/#final-journal',
     tag: 'UX & Interface Design · 2026',
     noGithub: true,
     process: `The prototype explores two connected journeys: a performer setting up a street performance and an audience member discovering nearby music. Iterations focus on map filtering, performer profiles, short audio previews, and the flow from discovery to support.`,
@@ -670,8 +670,22 @@ document.querySelectorAll('.blob').forEach(blob => {
     // Collect all photo items for the viewer
     const photoItems = works.filter(w => w.photo).map(w => w.photo);
 
+    // Split a section into recent and earlier work (works marked "recent": true).
+    const hasRecent = works.some(w => w.recent);
+    const hasEarlier = works.some(w => !w.photo && !w.recent);
+    const splitSection = hasRecent && hasEarlier;
+    let earlierShown = false;
+
     worksGrid.innerHTML = works.map((w, i) => {
       const n = String(i + 1).padStart(2, '0');
+      const isEarlier = splitSection && !w.recent;
+      let heading = '';
+      if (splitSection && i === 0) heading = `<div class="works-group-label">Recent work</div>`;
+      if (isEarlier && !earlierShown) { earlierShown = true; heading = `<div class="works-group-label works-group-earlier">Earlier work</div>`; }
+      return heading + renderWork(w, n, isEarlier, i);
+    }).join('');
+
+    function renderWork(w, n, isEarlier, i) {
       if (w.photo) {
         return `<div class="work-card photo-card" data-photo-index="${i}"
                      style="background-image:url('${w.photo}')">
@@ -682,7 +696,7 @@ document.querySelectorAll('.blob').forEach(blob => {
                 </div>`;
       }
       if (w.project) {
-        return `<div class="work-card featured" data-project="${w.project}"
+        return `<div class="work-card featured${isEarlier ? ' earlier' : (splitSection ? ' recent' : '')}" data-project="${w.project}"
                      data-play="${w.play || ''}" data-github="${w.github || ''}"
                      data-title="${w.title}" data-desc="${w.desc || ''}"
                      data-year="${w.year}" data-img="${w.img || ''}">
@@ -701,7 +715,7 @@ document.querySelectorAll('.blob').forEach(blob => {
                 <div class="work-card-title">${w.title}</div>
                 <div class="work-card-year">${w.year}</div>
               </div>`;
-    }).join('');
+    }
 
     // Wire photo card clicks → open photo viewer
     if (photoItems.length > 0) {

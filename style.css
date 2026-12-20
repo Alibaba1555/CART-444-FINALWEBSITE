@@ -1535,3 +1535,27 @@ nav a:hover { opacity: .85; }
   .about-back {left:auto;right:var(--gutter);}
   .about-mode {right:auto;left:var(--gutter);}
 }
+
+/* ── Recent / Earlier split inside a section's works list (Dec 2026) ── */
+.works-group-label {
+  grid-column: 1 / -1;
+  font-size: 12px; letter-spacing: .32em; text-transform: uppercase;
+  color: var(--cream); opacity: .6;
+  margin-bottom: -6px;
+}
+.works-group-earlier {
+  margin-top: 36px;
+  padding-top: 26px;
+  border-top: 1px solid rgba(255,255,255,.18);
+}
+.work-card.featured.recent { min-height: 150px; }
+.work-card.featured.earlier {
+  min-height: 0;
+  padding-top: 14px; padding-bottom: 14px;
+  background: transparent;
+  border-color: rgba(255,255,255,.12);
+}
+.work-card.featured.earlier .work-card-ghost { font-size: 34px; }
+.work-card.featured.earlier .work-card-title { font-size: clamp(19px, 1.7vw, 24px); opacity: .7; }
+.work-card.featured.earlier .work-card-summary { display: none; }
+.work-card.featured.earlier:hover { background: rgba(255,255,255,.06); }
