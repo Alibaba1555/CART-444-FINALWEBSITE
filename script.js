@@ -60,18 +60,21 @@ const PROJECT_DATA = {
     githubLabel: 'Team website · Software page ↗',
     manualGallery: true,
     posters: {'images/weather-phone-control.mp4': 'images/weather-phone-control-poster.jpg'},
-    gallery: ['images/weather-phone-control.mp4', 'images/weather-final.jpg', 'images/weather-phone-page.jpg', 'images/weather-forecast.jpg', 'images/weather-inside.jpg', 'images/weather-build.jpg', 'images/weather-soldering.jpg'],
+    gallery: ['images/weather-phone-control.mp4', 'images/weather-final.jpg', 'images/weather-phone-page.jpg', 'images/weather-forecast-page.jpg', 'images/weather-online.jpg', 'images/weather-forecast.jpg', 'images/weather-forecast-2.jpg', 'images/weather-inside.jpg', 'images/weather-build.jpg', 'images/weather-soldering.jpg'],
     captions: [
       'Final demo — pressing a reading on the phone makes the station say it aloud through its own speaker. Sound on.',
       'The finished station: Raspberry Pi, BME680 sensor, speaker, four buttons and two knobs in a weatherproof box.',
-      'The French phone page in high contrast: buttons that make the station speak, and the station voice settings, all named for TalkBack.',
-      'The AI temperature forecast compared with the original formula and what actually happened (Montréal, autumn 2026).',
+      'The phone page in high contrast: buttons that make the station speak, and the station voice settings, all named for TalkBack. Shown in English translation; Jérôme’s page is in French.',
+      'The forecast on the phone page in online mode: the next 12 hours and three days. English translation, replaying Montréal airport data and the public forecasts for December 9, 2026.',
+      'The optional online mode: off by default (left), and switched on after a nightly update (right). English translation, demo data.',
+      'One of the AI’s most accurate forecasts out of 152 (version 4, October 13, 2026): 0.68 °C average error over 12 hours, and rain correctly expected. The average over all 152 is 1.35 °C, against 2.23 °C for the original formula.',
+      'Another strong example (October 8, 2026): the AI followed a swing of almost 14 °C over three days with an average error of 1.23 °C, against 5.66 °C for the formula. The three-day average over all 152 forecasts is 2.93 °C.',
       'Inside the station: the Pi with its speaker board, wiring, and the control board.',
       'Planning the control board layout before soldering.',
       'Soldering the boards in the lab.'
     ],
-    process: `We designed the station with Jérôme, who has been blind since birth and listens to his screen reader at about three times normal speed. Early feedback replaced a joystick and menu with four direct buttons, and removed tactile stickers he did not need.<br><br>I built the software between the sensor and his phone: a Flask server on the Pi that records a reading every five minutes, a French phone page designed for TalkBack, and a local link that lets the phone make the station speak. When our final review showed the physical buttons were too fragile, the phone became the station’s controller.<br><br>With no budget for wind or rain sensors, I replaced my first formula forecast with a machine learning model trained on decades of historical weather observations. It runs offline on the Pi, and across four versions it cut the 12-hour temperature error by about 39% (2.23 °C to 1.35 °C) in historical tests.`,
-    reflection: `Designing for one person changed how I check my work. A symbol that looks clear can be read badly, and a speech rate that felt comfortable to me was too slow for him. I now treat what the screen reader announces as the real interface.<br><br>The AI is not right every time, so the page says so. Next steps are testing the phone controls with him at home, sturdier buttons, and retraining the model on the station’s own readings.`,
+    process: `We designed the station with Jérôme, who has been blind since birth and listens to his screen reader at about three times normal speed. Early feedback replaced a joystick and menu with four direct buttons, and removed tactile stickers he did not need.<br><br>I built the software between the sensor and his phone: a Flask server on the Pi that records a reading every five minutes, a French phone page designed for TalkBack, and a local link that lets the phone make the station speak. When our final review showed the physical buttons were too fragile, the phone became the station’s controller.<br><br>With no budget for wind or rain sensors, I replaced my first formula forecast with a machine learning model trained on decades of historical weather observations. It is built to run offline on the Pi, and by version 4 it had cut the 12-hour temperature error by about 39% (2.23 °C to 1.35 °C) in historical tests. Version 5 forecasts from the first reading after switching on, where version 4 waited 72 hours, and keeps going after a power cut.<br><br>Three sensors in one place cannot see weather arriving from elsewhere, so with Jérôme’s agreement I added an optional online mode. At night the station leaves its own hotspot for a few minutes, downloads public forecasts through the home Wi-Fi, and comes back. It then corrects them with its own readings. In tests on a year of airport data, the next-day error fell from 2.98 °C to 1.25 °C. If the download fails or gets too old, the station returns to the offline model, and the page always says which mode is in use.`,
+    reflection: `Designing for one person changed how I check my work. A symbol that looks clear can be read badly, and a speech rate that felt comfortable to me was too slow for him. I now treat what the screen reader announces as the real interface.`,
     modes: [],
     resource: 'https://alibaba1555.github.io/CART484-Final-essay/',
     resourceLabel: 'Read the project essay ↗'
@@ -294,7 +297,7 @@ const PROJECT_DATA = {
 
 // Only confirmed project contexts are displayed; unknown fields remain omitted.
 const PROJECT_FACTS = {
-  accessibleweather: {type: 'Group project', context: 'Coursework · CART 484', role: 'Phone web interface and Flask server on the Raspberry Pi, phone-to-station voice control, and an offline AI temperature forecast', tools: 'Python · Flask · JavaScript · Raspberry Pi · BME680 · Ridge regression', completion: 'January 2027'},
+  accessibleweather: {type: 'Group project', context: 'Coursework · CART 484', role: 'Phone web interface and Flask server on the Raspberry Pi, phone-to-station voice control, and an AI weather forecast with offline and online modes', tools: 'Python · Flask · JavaScript · Raspberry Pi · BME680 · Ridge regression · Neural network', completion: 'January 2027'},
   archipelago: {completion: 'January 2027', type: 'Group project', context: 'Coursework · CART 470', role: 'Map design and development, island pages, admin tools, and credits', tools: 'HTML · CSS · JavaScript · three.js · OpenStreetMap data'},
   cornerset: {context: 'Coursework · CART 498', role: 'UX design, user flows, interface design, and interactive prototyping', tools: 'HTML · CSS · JavaScript'},
 
