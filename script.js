@@ -554,6 +554,7 @@ function flyBlob(blob) {
   const k=(.299*r+.587*g+.114*b)>=160?.74:1;
   const bgColor=id==='blob-photography'?'#090805':`rgb(${Math.round(r*k)},${Math.round(g*k)},${Math.round(b*k)})`;
   lastFlight={id,floatDy,totalTravel,bgColor};
+  if(id==='blob-photography')preloadSet(0);
   blob.classList.add('flying-js');
   blob.style.transform=matrix.toString();
   blob.style.animation='none';
@@ -594,7 +595,7 @@ function flyBlob(blob) {
       animateTideIn(bgColor,id==='blob-photography'?950:700,()=>{
         if(id==='blob-photography') {
           photoPanel.classList.add('from-home');
-          openPhotoViewer(JSON.parse(blob.dataset.works).map(w=>w.photo),0);
+          openPhotoViewer(0);
         } else {panel.classList.add('active');panel.style.color='#ffffff';}
       }, id==='blob-photography'?.72:.46);
     }
@@ -723,7 +724,7 @@ document.querySelectorAll('.blob').forEach(blob => {
     // Wire photo card clicks → open photo viewer
     if (photoItems.length > 0) {
       worksGrid.querySelectorAll('.photo-card').forEach(card => {
-        card.addEventListener('click', () => openPhotoViewer(photoItems, parseInt(card.dataset.photoIndex)));
+        card.addEventListener('click', () => openPhotoViewer(parseInt(card.dataset.photoIndex)));
       });
     }
 
@@ -737,6 +738,7 @@ const gameFrame = document.getElementById('game-frame');
 const gamePH = document.getElementById('game-placeholder');
 const gameExtLink = document.getElementById('game-external');
 const demoImage = document.getElementById('demo-image');
+const demoEnlarge = document.getElementById('demo-enlarge');
 
 // Gallery state
 let galleryImages = [];
@@ -779,6 +781,7 @@ function showGalleryFrame(idx) {
   const isVideo = /\.(mov|mp4|webm)$/i.test(src);
   clearProjectVideo();
   demoImage.classList.toggle('active', !isVideo);
+  demoEnlarge.hidden = isVideo;
   demoImage.classList.toggle('hardware-rotated', src === 'images/weather-hardware.png');
   fitRotatedHardware();
   const external = document.getElementById('game-external');
@@ -802,7 +805,10 @@ function showGalleryFrame(idx) {
     external.textContent = 'Video not playing? Open the original file ↗';
   } else {
     demoImage.style.opacity = '0';
-    demoImage.onload = () => { demoImage.style.opacity = '1'; };
+    demoImage.onload = () => {
+      demoImage.style.opacity = '1';
+      placeEnlarge();
+    };
     demoImage.src = src;
     demoImage.alt = galleryCaptions[galleryIndex] || 'Project image ' + (galleryIndex + 1);
   }
@@ -916,6 +922,7 @@ function openProject(card) {
   galleryManual = !!data.manualGallery;
   stopGalleryAuto();
   setFrameSrc('');
+  demoEnlarge.hidden = true;
   demoImage.classList.remove('active');
   demoImage.style.opacity = '1';
   demoImage.removeAttribute('src');
@@ -985,6 +992,7 @@ function closeProject() {
   cancelProjectCallbacks();
   clearProjectVideo();
   projPanel.classList.remove('active');
+  demoEnlarge.hidden = true;
   stopGalleryAuto();
   projectCleanup = setTimeout(() => {
     setFrameSrc('');
@@ -1016,102 +1024,512 @@ document.addEventListener('click', e => {
 // ── Photo viewer panel ───────────────────────────────────────
 const photoPanel   = document.getElementById('photo-panel');
 const photoBack    = document.getElementById('photo-back');
-const photoMainImg = document.getElementById('photo-main-img');
-const photoPrev    = document.getElementById('photo-prev');
-const photoNext    = document.getElementById('photo-next');
+// Three collections. Each photo: file name in images/photos/, width, height,
+// a name that only screen readers say (it never shows on the page), then its
+// place in the mosaic (left, top, width, height in %) on a wide screen and on
+// a phone.
+const PHOTO_SETS = [
+  {
+    ratio: 1.4358, phoneRatio: 0.4577,
+    photos: [
+      ['deer', 2200, 1467, 'Two deer under the trees', [23.747, 50.796, 51.406, 49.205], [0, 0, 100, 30.516]],
+      ['green-windows', 2200, 1467, 'Trees behind a wall of windows', [0, 0, 25.183, 24.106], [0, 31.294, 68.052, 20.768]],
+      ['red-leaf', 1467, 2200, 'A butterfly on a red leaf', [26.083, 0, 22.986, 49.504], [69.752, 31.294, 30.248, 20.768]],
+      ['golden-forest', 2200, 1467, 'Sunlight through an autumn forest', [49.969, 0, 25.184, 24.105], [0, 52.841, 49.15, 14.999]],
+      ['falls', 2200, 1467, 'The edge of the falls', [76.053, 0, 23.947, 22.922], [50.85, 52.841, 49.15, 14.999]],
+      ['painted-deer', 2200, 1467, 'A deer and bamboo painted on gold', [0, 25.399, 25.183, 24.105], [0, 68.617, 49.15, 14.999]],
+      ['ice-and-mist', 2200, 1467, 'Ice and mist over the river', [49.969, 25.397, 25.184, 24.105], [50.85, 68.617, 49.15, 14.999]],
+      ['butterflies', 2200, 1467, 'Two butterflies', [76.053, 24.214, 23.947, 22.922], [0, 84.394, 51.141, 15.606]],
+      ['spoonbill', 1467, 2200, 'A spoonbill cleaning its feathers', [0, 50.796, 22.847, 49.205], [52.841, 84.394, 22.729, 15.606]],
+      ['red-birds', 1467, 2200, 'Three red birds in the water', [76.053, 48.427, 23.947, 51.573], [77.271, 84.394, 22.729, 15.606]]
+    ]
+  },
+  {
+    ratio: 1.4549, phoneRatio: 0.1967,
+    photos: [
+      ['kitchen-light', 1467, 2200, 'Cooking in a beam of light', [17.583, 0, 33.963, 74.127], [0, 0, 100, 29.507]],
+      ['scooters', 1467, 2200, 'Scooters at a crossing', [0, 0, 16.683, 36.409], [0, 29.841, 49.15, 14.501]],
+      ['street-reflection', 1467, 2200, 'A building reflected in the street', [52.445, 0, 14.489, 31.62], [50.85, 29.841, 49.15, 14.501]],
+      ['low-sun', 2200, 1486, 'Low sun over the road', [67.834, 0, 32.166, 31.62], [0, 44.677, 67.773, 9.007]],
+      ['ferry', 1467, 2200, 'Low sun through a boat window', [0, 37.718, 16.683, 36.409], [69.473, 44.677, 30.527, 9.007]],
+      ['corner-deli', 1467, 2200, 'A corner café and deli', [52.445, 32.93, 14.273, 31.146], [0, 54.018, 30.248, 8.924]],
+      ['abandoned-hall', 2200, 1467, 'An abandoned hall', [67.618, 32.93, 32.382, 31.409], [31.948, 54.018, 68.052, 8.924]],
+      ['yellow-alley', 1320, 2200, 'A rider passing a yellow alley', [52.445, 65.385, 14.273, 34.615], [0, 63.276, 29.976, 9.828]],
+      ['under-the-bridge', 1467, 2200, 'The city from under a bridge', [67.618, 65.649, 15.74, 34.351], [31.676, 63.276, 33.31, 9.828]],
+      ['old-street', 1467, 2200, 'Walking down an old street', [84.258, 65.649, 15.742, 34.351], [66.687, 63.276, 33.313, 9.828]],
+      ['restaurant-bar', 2200, 1467, 'A window at the restaurant-bar', [0, 75.436, 25.324, 24.564], [0, 73.438, 100, 13.113]],
+      ['window-seats', 2200, 1467, 'People sitting by the window', [26.224, 75.436, 25.322, 24.564], [0, 86.886, 100, 13.114]]
+    ]
+  },
+  {
+    ratio: 1.3165, phoneRatio: 0.3322,
+    photos: [
+      ['snow-lamp', 2200, 1467, 'Three people in the snow at dusk', [0, 0, 50.199, 44.059], [0, 0, 100, 22.146]],
+      ['red-plaid', 2200, 1467, 'Three men in red plaid jackets in the snow', [51.099, 0, 33.232, 29.167], [0, 22.71, 68.054, 15.071]],
+      ['fish-lantern', 1467, 2200, 'A fish lantern against a glass building', [85.23, 0, 14.77, 29.167], [69.754, 22.71, 30.246, 15.071]],
+      ['tall-cloud', 1467, 2200, 'A tall cloud above a blurred green bank', [51.099, 30.352, 24.001, 47.397], [0, 38.346, 32.2, 16.045]],
+      ['tree-house', 1467, 2200, 'A small house in a Christmas tree', [75.999, 30.352, 24.001, 47.397], [33.9, 38.346, 32.2, 16.045]],
+      ['headlights', 1467, 2200, 'Headlights in the snow', [0, 45.244, 18.78, 37.088], [67.8, 38.346, 32.2, 16.045]],
+      ['sheep-walk', 2200, 1467, 'Two people walking sheep in a park', [19.68, 45.244, 30.518, 26.785], [0, 54.955, 49.15, 10.885]],
+      ['dusk-tree', 2200, 1467, 'The last light behind a tree', [19.68, 73.214, 30.518, 26.785], [50.85, 54.955, 49.15, 10.885]],
+      ['knights', 2200, 1467, 'Two knights in the smoke', [0, 83.516, 18.78, 16.483], [0, 66.405, 100, 22.146]],
+      ['window', 2200, 1467, 'A small child looking in through a window', [51.099, 78.933, 24.002, 21.066], [0, 89.115, 49.152, 10.885]],
+      ['harbour', 2200, 1467, 'Two people cycling along a small harbour', [76, 78.933, 24, 21.066], [50.852, 89.115, 49.148, 10.885]]
+    ]
+  }
+];
+const photoViewer  = photoPanel.querySelector('.photo-viewer');
+const photoWrap    = photoPanel.querySelector('.photo-main-wrap');
+const photoMosaic  = document.getElementById('photo-mosaic');
+const photoCounter = document.getElementById('photo-counter');
 const photoThumbRow= document.getElementById('photo-thumb-row');
+const photoFile = (photo, small) => `images/photos/${photo[0]}${small ? '-s' : ''}.jpg`;
 
-let photoList  = [];
-let photoIndex = 0;
-
-const reducedPhotoMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+let photoSet = 0;
+let photoNext = null;       // a collection asked for while the photos were still moving
+let photoHeld = null;       // photos lifted off the page, waiting for the next ones to load
+let photoMotion = [];       // the movements under way, one per photo
 let photoRequest = 0;
-function showPhoto(idx) {
-  if (!photoList.length) return;
-  const direction = idx < photoIndex ? -1 : 1;
-  photoIndex = ((idx % photoList.length) + photoList.length) % photoList.length;
-  const request = ++photoRequest;
-  const src = photoList[photoIndex];
-  const preload = new Image();
-  preload.onload = () => {
-    if (request !== photoRequest) return;
-    photoMainImg.src = src;
-    photoMainImg.alt = 'Photography collection ' + (photoIndex + 1);
-    photoMainImg.style.opacity = '1';
-    photoMainImg.getAnimations().forEach(a => a.cancel());
-    photoMainImg.animate([{opacity:0, transform:`translateX(${direction * 28}px) scale(.98)`, filter:'blur(3px)'}, {opacity:1, transform:'none', filter:'blur(0px)'}], {duration:reducedPhotoMotion.matches ? 0 : 650, easing:'cubic-bezier(.2,.7,.2,1)'});
-    if (lightbox.open) updateLightbox();
-  };
-  preload.onerror = () => { if (request === photoRequest) { photoMainImg.alt = 'Collection unavailable'; photoMainImg.src = src; } };
-  preload.src = src;
-  document.getElementById('photo-counter').textContent = String(photoIndex + 1).padStart(2,'0') + ' / ' + String(photoList.length).padStart(2,'0');
-  photoThumbRow.querySelectorAll('.ph-thumb').forEach((t,i) => {t.classList.toggle('active',i===photoIndex);t.setAttribute('aria-pressed',String(i===photoIndex));});
+const reducedPhotoMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+function finishPhotoMotion() {
+  ++photoRequest;
+  photoNext = photoHeld = null;
+  photoMotion.forEach(a => a.finish());
+  photoMotion = [];
+  photoWrap.querySelectorAll('.is-leaving').forEach(layer => layer.remove());
 }
-function openPhotoViewer(photos, startIdx) {
-  photoList = photos;
-  photoThumbRow.innerHTML = photos.map((src,i) => `<button type="button" class="ph-thumb" data-i="${i}" aria-label="View collection ${i+1}"><img src="${src}" alt="" /></button>`).join('');
-  photoThumbRow.querySelectorAll('.ph-thumb').forEach(t => t.addEventListener('click',()=>showPhoto(Number(t.dataset.i))));
+function markPhotoSet(at) {
+  photoCounter.textContent = String(at + 1).padStart(2, '0') + ' / ' + String(PHOTO_SETS.length).padStart(2, '0');
+  photoThumbRow.querySelectorAll('.ph-thumb').forEach((t, i) => {
+    t.classList.toggle('active', i === at);
+    t.setAttribute('aria-pressed', String(i === at));
+  });
+}
+function photoTile(photo, i) {
+  const tile = document.createElement('button');
+  tile.type = 'button';
+  tile.className = 'photo-tile';
+  tile.setAttribute('aria-label', 'Enlarge: ' + photo[3]);
+  ['x', 'y', 'w', 'h'].forEach((k, n) => {
+    tile.style.setProperty('--' + k, photo[4][n] + '%');
+    tile.style.setProperty('--phone-' + k, photo[5][n] + '%');
+  });
+  const img = document.createElement('img');
+  img.width = photo[1]; img.height = photo[2]; img.alt = ''; img.draggable = false; img.decoding = 'sync';
+  img.src = photoFile(photo, true);
+  tile.append(img);
+  tile.addEventListener('click', () => openPhoto(i));
+  return tile;
+}
+
+// The photos travel like film through a viewer. They rise into the page in a
+// slow wave; for the next collection the old photos carry on upwards and the
+// new ones follow from below, in one movement. Going back runs it downwards.
+function showPhotoSet(idx, entering = false) {
+  const count = PHOTO_SETS.length, target = ((idx % count) + count) % count;
+  markPhotoSet(target);
+  if (!entering && photoMotion.length && !photoHeld) {
+    photoNext = idx;          // let this movement run out, faster, and go on from there
+    photoMotion.forEach(a => a.updatePlaybackRate(2.4));
+    return;
+  }
+  if (!entering && target === photoSet && !photoHeld) return;
+
+  const hadFocus = photoMosaic.contains(document.activeElement);
+  const by = !entering && idx < photoSet ? -1 : 1;
+  const slide = !reducedPhotoMotion.matches && (entering || photoHeld?.set !== target);
+  if (entering || !slide) finishPhotoMotion();
+  const old = slide && !entering ? photoHeld || liftPhotos() : null;
+  photoMotion.forEach(a => a.cancel());       // only when the last ones had not set off yet
+  photoMotion = [];
+  photoHeld = old;
+  photoSet = target;
+  const request = ++photoRequest;
+
+  const {ratio, phoneRatio, photos} = PHOTO_SETS[photoSet];
+  const tiles = photos.map(photoTile);
+  photoMosaic.style.setProperty('--ratio', ratio);
+  photoMosaic.style.setProperty('--phone-ratio', phoneRatio);
+  photoMosaic.replaceChildren(...tiles);
+  photoViewer.scrollTop = 0;                  // on a phone the switch sits under the photos
+  if (old) old.place();
+  if (hadFocus) tiles[0].focus({preventScroll: true});
+  if (!slide) return sharpenTiles();
+
+  const group = setOff(old ? old.tiles : [], tiles, by, entering);
+  photoMotion = [...group];
+  // Everything waits for the new photos to load, then sets off together.
+  const loaded = Promise.all(tiles.map(tile => tile.firstElementChild.decode().catch(() => {})));
+  Promise.race([loaded, new Promise(done => setTimeout(done, 2500))]).then(() => {
+    if (request !== photoRequest) return;
+    photoHeld = null;
+    group.forEach(a => a.play());
+    Promise.allSettled(group.map(a => a.finished)).then(() => {
+      if (request !== photoRequest) return;
+      photoMotion = [];
+      photoWrap.querySelectorAll('.is-leaving').forEach(layer => layer.remove());
+      sharpenTiles();
+      if (window.innerWidth > 800) preloadSet(photoSet + 1);
+      const next = photoNext;
+      photoNext = null;
+      if (next !== null) showPhotoSet(next);
+    });
+  });
+}
+
+// Prepares the movement of everything that is, or will be, on the screen.
+function setOff(leaving, arriving, by, entering) {
+  const screen = window.innerHeight, wall = photoWrap.getBoundingClientRect();
+  const look = isNew => tile => {
+    const {left, right, top, bottom} = tile.getBoundingClientRect();
+    return {tile, isNew, left, right, top, bottom, delay: 0};
+  };
+  const seen = one => one.bottom > 0 && one.top < screen;
+  const old = leaving.map(look(false)).filter(seen), fresh = arriving.map(look(true)).filter(seen);
+  // Far enough for the old photos to leave, the new ones to start outside, and
+  // a clear space to stay between the two.
+  const first = by > 0 ? old : fresh, second = by > 0 ? fresh : old;
+  const low = Math.max(0, ...first.map(one => one.bottom)), high = Math.min(screen, ...second.map(one => one.top));
+  const far = by * Math.max(screen, low, low - high + 40, screen - high);
+
+  // The wave crosses the wall from one side to the other, and no photo starts
+  // before those ahead of it in its own column, so they never run into each other.
+  const wave = Math.min(entering ? 320 : 240, wall.width * .2), gap = entering ? 45 : 22;
+  const line = [...old, ...fresh].sort((a, b) => a.isNew - b.isNew || (by > 0 ? a.top - b.top : b.bottom - a.bottom));
+  line.forEach((one, i) => {
+    const x = ((one.left + one.right) / 2 - wall.left) / wall.width;
+    one.delay = wave * (by > 0 ? x : 1 - x);
+    line.slice(0, i).forEach(ahead => {
+      if (ahead.left > one.right - 1 || ahead.right < one.left + 1) return;
+      one.delay = Math.max(one.delay, ahead.delay + (ahead.isNew === one.isNew ? gap : 0));
+    });
+  });
+  return line.map(({tile, isNew, delay}) => {
+    const path = isNew ? [`translateY(${far}px)`, 'none'] : ['none', `translateY(${-far}px)`];
+    const a = tile.animate(path.map(transform => ({transform})), {
+      duration: entering ? 1500 : 1100,
+      delay: delay + (entering ? 300 : 0),
+      easing: entering ? 'cubic-bezier(.16,.84,.28,1)' : 'cubic-bezier(.62,.02,.16,1)',
+      fill: 'both'
+    });
+    a.pause();
+    a.finished.then(() => { if (isNew) a.cancel(); }, () => {});
+    return a;
+  });
+}
+// Lifts the photos now on the page into a layer of their own, exactly where they are.
+function liftPhotos() {
+  const rect = photoMosaic.getBoundingClientRect(), layer = photoMosaic.cloneNode(), tiles = [...photoMosaic.children];
+  layer.removeAttribute('id');
+  layer.classList.add('is-leaving');
+  layer.inert = true;
+  // On a phone the text stands under the photos: a copy of what shows of it leaves with them.
+  const text = photoPanel.querySelector('.photo-meta-col'), box = text.getBoundingClientRect();
+  if (getComputedStyle(photoViewer).display === 'flex' && box.top < window.innerHeight) {
+    const copy = text.cloneNode(true);
+    copy.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
+    copy.style.cssText = `position:absolute;animation:none;overflow:hidden;left:${box.left - rect.left}px;top:${box.top - rect.top}px;width:${box.width}px;height:${window.innerHeight - box.top}px;-webkit-mask-image:linear-gradient(#000 calc(100% - 56px),transparent);mask-image:linear-gradient(#000 calc(100% - 56px),transparent)`;
+    tiles.push(copy);
+  }
+  layer.append(...tiles);
+  return {set: photoSet, tiles, place() {
+    if (layer.isConnected) return;
+    const wall = photoWrap.getBoundingClientRect();
+    layer.style.cssText += `;left:${rect.left - wall.left}px;top:${rect.top - wall.top}px;width:${rect.width}px;height:${rect.height}px`;
+    photoWrap.append(layer);
+  }};
+}
+function preloadSet(idx) {
+  PHOTO_SETS[idx % PHOTO_SETS.length].photos.forEach(photo => { new Image().src = photoFile(photo, true); });
+}
+// The small files (1000 px) are enough for most tiles; the full file replaces
+// one only where the photo is shown larger than that, as on wide screens.
+function sharpenTiles() {
+  PHOTO_SETS[photoSet].photos.forEach((photo, i) => {
+    const img = photoMosaic.children[i].firstElementChild;
+    const shown = img.offsetWidth * (window.devicePixelRatio || 1);
+    if (shown < 1.25 * 1000 * Math.min(1, photo[1] / photo[2])) return;
+    loadPicture(photoFile(photo)).then(() => {
+      img.style.background = `url("${photoFile(photo, true)}") 0 0 / 100% 100%`;
+      img.src = photoFile(photo);
+    }).catch(() => {});
+  });
+}
+
+function openPhotoViewer(startIdx) {
+  photoThumbRow.innerHTML = PHOTO_SETS.map((set, i) =>
+    `<button type="button" class="ph-thumb" aria-label="Collection ${i + 1}"><img src="${photoFile(set.photos[0], true)}" alt=""></button>`).join('');
+  photoThumbRow.querySelectorAll('.ph-thumb').forEach((t, i) => t.addEventListener('click', () => {
+    showPhotoSet(i);
+  }));
   photoPanel.classList.add('active');
-  showPhoto(startIdx);
+  showPhotoSet(startIdx, true);
 }
 photoBack.addEventListener('click', () => {
-  photoPanel.classList.remove('active'); ++photoRequest;
+  photoNext = null;
+  photoPanel.classList.remove('active');
   if(photoPanel.classList.contains('from-home')) closeBtn.click();
 });
-photoPrev.addEventListener('click',()=>showPhoto(photoIndex-1));
-photoNext.addEventListener('click',()=>showPhoto(photoIndex+1));
-const lightbox = document.getElementById('photo-lightbox');
-const lightboxImg = document.getElementById('lightbox-img');
+
+// ── Full-screen picture ──────────────────────────────────────
+// The picture lifts off the page, grows to fill the screen and, when closed,
+// goes back to the place it came from. Under it: its order, and on project
+// pictures the description.
+const lightbox      = document.getElementById('photo-lightbox');
+const lightboxBg    = document.getElementById('lightbox-bg');
 const lightboxStage = document.getElementById('lightbox-stage');
-let photoZoom=1, photoX=0, photoY=0, photoDrag=null, lightboxClosing=false;
-function positionLightbox() {
-  const maxX=Math.max(0,(lightboxImg.clientWidth*photoZoom-lightboxStage.clientWidth)/2);
-  const maxY=Math.max(0,(lightboxImg.clientHeight*photoZoom-lightboxStage.clientHeight)/2);
-  photoX=Math.max(-maxX,Math.min(maxX,photoX)); photoY=Math.max(-maxY,Math.min(maxY,photoY));
-  lightboxImg.style.transform=`translate(${photoX}px, ${photoY}px) scale(${photoZoom})`;
-  document.getElementById('lightbox-zoom').textContent=photoZoom>1?'Fit to screen':'Zoom +';
-  lightboxStage.style.cursor=photoZoom>1?'grab':'zoom-in';
+const lightboxImg   = document.getElementById('lightbox-img');
+const lightboxNote  = document.getElementById('lightbox-note');
+const lightboxCount = document.getElementById('lightbox-count');
+const lightboxText  = document.getElementById('lightbox-text');
+const lightboxCorner = document.getElementById('lightbox-corner');
+const LIFT_EASE = 'cubic-bezier(.3,.7,.1,1)';
+const isClip = src => /\.(mov|mp4|webm)$/i.test(src);
+
+// While open: {items, at, from, element(i), step(i), settle(), closed()}. An item is
+// {src, small, w, h, order, text, name}; w and h are filled in once known.
+let viewer = null;
+let viewerClosing = false;
+let viewerRequest = 0;
+let viewerLifted = null;    // the picture on the page that is hidden while it is "in the air"
+
+// Where the picture itself sits inside its box (object-fit: contain).
+function pictureRect(img) {
+  const r = img.getBoundingClientRect();
+  if (!img.naturalWidth) return r;
+  const s = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
+  const w = img.naturalWidth * s, h = img.naturalHeight * s;
+  return new DOMRect(r.left + (r.width - w) / 2, r.top + (r.height - h) / 2, w, h);
 }
-function updateLightbox() {
-  lightboxImg.src=photoMainImg.src; lightboxImg.alt=photoMainImg.alt;
-  document.getElementById('lightbox-count').textContent=document.getElementById('photo-counter').textContent;
-  photoZoom=1;photoX=photoY=0;positionLightbox();
+// The magnifier sits in the picture's own top-right corner.
+function placeEnlarge() {
+  if (!demoImage.naturalWidth) return;
+  const box = mediaWrap.getBoundingClientRect(), r = pictureRect(demoImage), gap = box.width < 500 ? 8 : 12;
+  demoEnlarge.style.top = Math.max(0, r.top - box.top) + gap + 'px';
+  demoEnlarge.style.right = Math.max(0, box.right - r.right) + gap + 'px';
 }
-function imageFlight(from,to,reverse=false) {
-  if (reducedPhotoMotion.matches || !from.width || !to.width) return null;
-  const frame={transform:`translate(${from.left-to.left}px,${from.top-to.top}px) scale(${from.width/to.width},${from.height/to.height})`};
-  return lightboxImg.animate(reverse?[{transform:'none'},frame]:[frame,{transform:'none'}],{duration:550,easing:'cubic-bezier(.22,.8,.22,1)',fill:'both'});
+new ResizeObserver(placeEnlarge).observe(mediaWrap);
+
+function fitLightbox() {
+  const item = viewer && viewer.items[viewer.at];
+  if (!item || !item.w) return;
+  // Small pictures may grow a little past their own size, never into a blur.
+  const s = Math.min(lightboxStage.clientWidth / item.w, lightboxStage.clientHeight / item.h, 1.6);
+  lightboxImg.style.width = item.w * s + 'px';
+  lightboxImg.style.height = item.h * s + 'px';
 }
-function openLightbox() {
-  if (!photoMainImg.naturalWidth || lightbox.open) return;
-  const from=photoMainImg.getBoundingClientRect();lightbox.showModal(); updateLightbox();
-  requestAnimationFrame(()=>{const anim=imageFlight(from,lightboxImg.getBoundingClientRect());if(anim)anim.onfinish=()=>anim.cancel();});
+function describeLightbox() {
+  const item = viewer.items[viewer.at];
+  lightboxCount.textContent = item.order;
+  lightboxText.textContent = item.text;
+  lightboxText.hidden = !item.text;
+  lightboxImg.alt = item.name || item.text || 'Picture ' + item.order;
 }
+function fade(el, to, duration, delay = 0) {
+  const from = getComputedStyle(el).opacity;
+  el.getAnimations().forEach(a => a.cancel());
+  return el.animate([{opacity: from}, {opacity: to}], {duration: reducedPhotoMotion.matches ? 0 : duration, delay, easing: 'ease', fill: 'both'});
+}
+function lift(el) {
+  if (viewerLifted && viewerLifted !== el) viewerLifted.style.visibility = '';
+  viewerLifted = el;
+  if (el) el.style.visibility = 'hidden';
+}
+// Moves the picture between a place on the page and its full-screen place.
+function fly(from, to, duration) {
+  lightboxImg.getAnimations().forEach(a => a.cancel());
+  const rest = lightboxImg.getBoundingClientRect();
+  const frame = r => r ? `translate(${r.left - rest.left}px,${r.top - rest.top}px) scale(${r.width / rest.width},${r.height / rest.height})` : 'none';
+  return lightboxImg.animate([{transform: frame(from)}, {transform: frame(to)}],
+    {duration: reducedPhotoMotion.matches ? 0 : duration, easing: LIFT_EASE, fill: 'both'});
+}
+async function loadPicture(src) {
+  const img = new Image();
+  img.src = src;
+  await img.decode();
+  return img;
+}
+// The page already holds a smaller copy of a photo: show that at once, and
+// put the sharp file on top when it is ready and nothing is moving.
+async function sharpen(item, request, settled) {
+  if (!item.small) return;
+  try { await Promise.all([loadPicture(item.src), settled]); } catch (e) { return; }
+  if (request !== viewerRequest || viewerClosing) return;
+  lightboxImg.style.backgroundImage = `url("${item.small}")`;
+  lightboxImg.src = item.src;
+}
+function preloadNext() {
+  const item = viewer.items[(viewer.at + 1) % viewer.items.length];
+  if (item.small && window.innerWidth <= 800) return;     // phones: only what is looked at
+  loadPicture(item.src).then(img => { item.w = item.w || img.naturalWidth; item.h = item.h || img.naturalHeight; }).catch(() => {});
+}
+
+function openLightbox(next) {
+  if (viewer || lightbox.open) return;
+  const el = next.element(next.at);
+  if (!el || !(el.naturalWidth || next.items[next.at].w)) return;
+  viewer = next;
+  viewerClosing = false;
+  const item = viewer.items[viewer.at], request = ++viewerRequest, from = next.from || pictureRect(el);
+  item.w = item.w || el.naturalWidth;
+  item.h = item.h || el.naturalHeight;
+  lightboxImg.style.backgroundImage = '';
+  lightboxImg.src = el.currentSrc || el.src;
+  document.getElementById('lightbox-prev').hidden = document.getElementById('lightbox-next').hidden = viewer.items.length < 2;
+  describeLightbox();
+  lightbox.showModal();
+  fitLightbox();
+  const flight = fly(from, null, 520);
+  lift(el);
+  fade(lightboxBg, 1, 380);
+  [lightboxNote, lightboxCorner].forEach(part => fade(part, 1, 320, 180));
+  sharpen(item, request, flight.finished);
+  preloadNext();
+}
+
+async function stepLightbox(by) {
+  if (!viewer || viewerClosing || viewer.items.length < 2) return;
+  const n = viewer.items.length, request = ++viewerRequest;
+  viewer.at = (viewer.at + by + n) % n;
+  const item = viewer.items[viewer.at];
+  // The page behind follows along, so closing returns to the right picture.
+  viewer.step(viewer.at);
+  lift(viewer.element(viewer.at));
+
+  lightboxStage.querySelectorAll('.lightbox-ghost').forEach(g => g.remove());
+  const quick = reducedPhotoMotion.matches ? 0 : 1;
+  const visible = lightboxImg.style.opacity !== '0';      // not while the last one is still loading
+  const ghost = lightboxImg.cloneNode();
+  const box = lightboxImg.getBoundingClientRect(), stage = lightboxStage.getBoundingClientRect();
+  ghost.removeAttribute('id'); ghost.alt = ''; ghost.className = 'lightbox-ghost';
+  ghost.style.cssText += `;left:${box.left - stage.left}px;top:${box.top - stage.top}px;width:${box.width}px;height:${box.height}px`;
+  lightboxImg.getAnimations().forEach(a => a.cancel());
+  lightboxImg.style.opacity = '0';
+  if (visible) {
+    lightboxStage.append(ghost);
+    ghost.animate([{opacity: 1, transform: 'none'}, {opacity: 0, transform: `translateX(${-by * 26}px)`}], {duration: 240 * quick, easing: 'ease', fill: 'forwards'}).onfinish = () => ghost.remove();
+  }
+  describeLightbox();
+  lightboxText.animate([{opacity: 0}, {opacity: .85}], {duration: 380 * quick, easing: 'ease'});
+
+  try {
+    const img = await loadPicture(item.small || item.src);
+    item.w = item.w || img.naturalWidth;
+    item.h = item.h || img.naturalHeight;
+  } catch (e) { /* show whatever the browser can */ }
+  if (request !== viewerRequest || viewerClosing) return;
+  lightboxImg.style.backgroundImage = '';
+  lightboxImg.src = item.small || item.src;
+  fitLightbox();
+  lightboxImg.style.opacity = '';
+  const arrive = lightboxImg.animate([{opacity: 0, transform: `translateX(${by * 26}px)`}, {opacity: 1, transform: 'none'}], {duration: 380 * quick, easing: LIFT_EASE});
+  sharpen(item, request, arrive.finished.catch(() => {}));
+  preloadNext();
+}
+
 function closeLightbox() {
-  if(lightboxClosing)return;lightboxClosing=true;photoZoom=1;photoX=photoY=0;positionLightbox();
-  lightboxImg.getAnimations().forEach(a=>a.cancel());
-  const anim=imageFlight(photoMainImg.getBoundingClientRect(),lightboxImg.getBoundingClientRect(),true);
-  const finish=()=>{lightbox.close();if(anim)anim.cancel();lightboxClosing=false;photoMainImg.focus();};
-  if(anim)anim.onfinish=finish;else finish();
+  if (!viewer || viewerClosing) return;
+  viewerClosing = true;
+  ++viewerRequest;
+  if (viewer.settle) viewer.settle();
+  const el = viewer.element(viewer.at), from = lightboxImg.getBoundingClientRect();
+  if (el) el.scrollIntoView({block: 'nearest', behavior: 'instant'});   // the page may have been turned or left behind
+  lightboxStage.querySelectorAll('.lightbox-ghost').forEach(g => g.remove());
+  const home = el && lightboxImg.style.opacity !== '0' ? pictureRect(el) : null;
+  [lightboxNote, lightboxCorner].forEach(part => fade(part, 0, 160));
+  const last = fade(lightboxBg, 0, 420);
+  const move = home && home.width ? fly(from, home, 460) : fade(lightboxImg, 0, 260);
+  Promise.allSettled([last.finished, move.finished]).then(() => { if (viewerClosing && lightbox.open) lightbox.close(); });
 }
-photoMainImg.addEventListener('click',openLightbox);
-photoMainImg.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openLightbox();}});
-document.getElementById('lightbox-close').addEventListener('click',closeLightbox);
-lightbox.addEventListener('cancel',e=>{e.preventDefault();closeLightbox();});
-document.getElementById('lightbox-prev').addEventListener('click',()=>showPhoto(photoIndex-1));
-document.getElementById('lightbox-next').addEventListener('click',()=>showPhoto(photoIndex+1));
-document.getElementById('lightbox-zoom').addEventListener('click',()=>{photoZoom=photoZoom>1?1:2.5;photoX=photoY=0;positionLightbox();});
-lightboxStage.addEventListener('wheel',e=>{e.preventDefault();photoZoom=Math.max(1,Math.min(4,photoZoom-e.deltaY*.003));positionLightbox();},{passive:false});
-lightboxStage.addEventListener('pointerdown',e=>{if(photoZoom<=1)return;photoDrag={x:e.clientX-photoX,y:e.clientY-photoY};lightboxStage.setPointerCapture(e.pointerId);});
-lightboxStage.addEventListener('pointermove',e=>{if(!photoDrag)return;photoX=e.clientX-photoDrag.x;photoY=e.clientY-photoDrag.y;positionLightbox();});
-lightboxStage.addEventListener('pointerup',()=>photoDrag=null);
-lightboxStage.addEventListener('pointercancel',()=>photoDrag=null);
-window.addEventListener('resize',()=>{if(lightbox.open)positionLightbox();});
-document.addEventListener('keydown',e=>{
-  if(!photoPanel.classList.contains('active') || lightboxClosing)return;
-  if(e.key==='ArrowLeft'){e.preventDefault();showPhoto(photoIndex-1);}
-  if(e.key==='ArrowRight'){e.preventDefault();showPhoto(photoIndex+1);}
-  if(e.key==='Escape'&&!lightbox.open)photoBack.click();
+// Runs however the viewer was closed, including by the browser itself.
+lightbox.addEventListener('close', () => {
+  const closed = viewer;
+  viewer = null;
+  viewerClosing = false;
+  ++viewerRequest;
+  lift(null);
+  [lightboxImg, lightboxBg, lightboxNote, lightboxCorner, lightboxText].forEach(el => el.getAnimations().forEach(a => a.cancel()));
+  lightboxStage.querySelectorAll('.lightbox-ghost').forEach(g => g.remove());
+  lightboxImg.style.opacity = '';
+  if (closed) closed.closed(closed.at);
+});
+
+function openPhoto(i) {
+  const from = photoMosaic.children[i].getBoundingClientRect();      // where it is right now, even while sliding
+  photoNext = null;
+  markPhotoSet(photoSet);
+  const {photos} = PHOTO_SETS[photoSet];
+  openLightbox({
+    at: i, from,
+    items: photos.map((p, n) => ({src: photoFile(p), small: photoFile(p, true), w: p[1], h: p[2], order: `${n + 1} / ${photos.length}`, text: '', name: p[3]})),
+    element: n => photoMosaic.children[n].firstElementChild,
+    step: () => {},
+    settle: finishPhotoMotion,
+    closed: n => photoMosaic.children[n].focus({preventScroll: true})
+  });
+}
+function openProjectPicture() {
+  if (!demoImage.naturalWidth) return;
+  stopGalleryAuto();
+  const at = galleryImages.map((src, i) => i).filter(i => !isClip(galleryImages[i]));   // clips stay on the page
+  openLightbox({
+    at: at.indexOf(galleryIndex),
+    items: at.map(i => ({src: galleryImages[i], order: `${i + 1} / ${galleryImages.length}`, text: galleryCaptions[i] || ''})),
+    element: () => demoImage,
+    step: n => showGalleryFrame(at[n]),
+    closed: () => {
+      // The page's own cross-fade may still be running: show the picture at once.
+      demoImage.style.transition = 'none';
+      demoImage.style.opacity = '1';
+      demoImage.offsetWidth;
+      demoImage.style.transition = '';
+      demoEnlarge.focus({preventScroll: true});
+      startGalleryAuto();
+    }
+  });
+}
+demoImage.addEventListener('click', openProjectPicture);
+demoEnlarge.addEventListener('click', openProjectPicture);
+[demoImage, demoEnlarge].forEach(el => {
+  el.addEventListener('mouseenter', () => { ring.style.width = '50px'; ring.style.height = '50px'; });
+  el.addEventListener('mouseleave', () => { ring.style.width = '34px'; ring.style.height = '34px'; });
+});
+
+lightbox.addEventListener('cancel', e => { e.preventDefault(); closeLightbox(); });
+document.getElementById('lightbox-prev').addEventListener('click', () => stepLightbox(-1));
+document.getElementById('lightbox-next').addEventListener('click', () => stepLightbox(1));
+// Anywhere except the arrows and the description closes the picture.
+lightbox.addEventListener('click', e => {
+  if (e.target.closest('.lightbox-note')) return;
+  if (e.detail > 1 || String(getSelection())) return;       // second half of a double click, or selecting the description
+  if (pinched() && !e.target.closest('button')) return;    // zoomed in with two fingers: a tap is not "close"
+  closeLightbox();
+});
+window.addEventListener('resize', fitLightbox);
+// Touch: swipe sideways for the next picture, down to close. Pinch still zooms.
+let viewerTouch = null;
+function pinched() { return (window.visualViewport?.scale || 1) > 1.05; }
+lightbox.addEventListener('touchstart', e => {
+  viewerTouch = e.touches.length === 1 && !pinched() ? {x: e.touches[0].clientX, y: e.touches[0].clientY} : null;
+}, {passive: true});
+lightbox.addEventListener('touchend', e => {
+  if (!viewerTouch) return;
+  const dx = e.changedTouches[0].clientX - viewerTouch.x, dy = e.changedTouches[0].clientY - viewerTouch.y;
+  viewerTouch = null;
+  if (Math.abs(dx) > 45 && Math.abs(dx) > 1.4 * Math.abs(dy)) stepLightbox(dx < 0 ? 1 : -1);
+  else if (dy > 80 && dy > 1.4 * Math.abs(dx)) closeLightbox();
+}, {passive: true});
+
+document.addEventListener('keydown', e => {
+  if (e.altKey || e.ctrlKey || e.metaKey) return;          // leave the browser's own shortcuts alone
+  const by = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
+  if (lightbox.open) {
+    if (by) { e.preventDefault(); stepLightbox(by); }
+    return;
+  }
+  if (!photoPanel.classList.contains('active')) return;
+  if (by) { e.preventDefault(); showPhotoSet((photoNext ?? photoSet) + by); }
+  if (e.key === 'Escape') photoBack.click();
 });
 
 photoBack.addEventListener('mouseenter', () => { ring.style.width='50px'; ring.style.height='50px'; });

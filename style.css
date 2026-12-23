@@ -446,10 +446,10 @@ nav a:hover { opacity: .85; }
 
 .proj-layout {
   display: grid;
-  grid-template-columns: 1fr 340px;
+  grid-template-columns: 1fr 380px;
   height: 100%;
-  padding: 88px 96px 48px;
-  gap: 48px;
+  padding: 88px 64px 48px 96px;
+  gap: 40px;
   opacity: 0;
   transform: translateY(18px);
   transition: opacity .55s .35s ease, transform .55s .35s ease;
@@ -820,35 +820,6 @@ nav a:hover { opacity: .85; }
   overflow: hidden;
   border: 1px solid rgba(255,255,255,.07);
 }
-#photo-main-img {
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
-  display: block;
-  transition: opacity .45s ease;
-}
-
-/* Prev / next nav arrows */
-.photo-nav {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  background: rgba(5,4,0,.5);
-  border: 1px solid rgba(255,255,255,.18);
-  color: var(--cream);
-  font-size: 20px;
-  width: 42px; height: 42px;
-  border-radius: 50%;
-  display: flex; align-items: center; justify-content: center;
-  cursor: none;
-  opacity: 0;
-  transition: opacity .25s, background .25s;
-}
-.photo-main-wrap:hover .photo-nav { opacity: .65; }
-.photo-nav:hover { opacity: 1 !important; background: rgba(5,4,0,.82); }
-.photo-prev { left: 16px; }
-.photo-next { right: 16px; }
-
 /* Right info column */
 .photo-meta-col {
   display: flex;
@@ -1212,7 +1183,6 @@ nav a:hover { opacity: .85; }
 .photo-viewer {grid-template-columns:minmax(0,3fr) minmax(260px,1fr);padding:90px 5vw 40px;gap:3vw;min-height:0;}
 .photo-back {left:5vw;top:30px;}
 .photo-main-wrap {border:0;min-height:0;min-width:0;}
-#photo-main-img {cursor:zoom-in;max-height:100%;width:auto;height:auto;transform-origin:center;}
 .photo-meta-col {min-height:0;}
 .photo-statement-text {font-size:clamp(15px,1.1vw,18px);line-height:1.65;opacity:.8;margin-bottom:16px;}
 .photo-statement-label {opacity:.55;}
@@ -1225,34 +1195,16 @@ nav a:hover { opacity: .85; }
 .photo-counter {font:12px Arial,sans-serif;letter-spacing:.2em;color:#d7cbb2;margin-top:auto;padding-top:20px;}
 .photo-thumb-row {margin-top:0;padding-top:16px;}
 .ph-thumb {padding:0;background:none;aspect-ratio:1.4;cursor:pointer;}
-.ph-thumb img {object-fit:contain;}
-.photo-expand-hint {position:absolute;bottom:12px;left:50%;transform:translateX(-50%);font:10px Arial,sans-serif;letter-spacing:.16em;color:#eee5d4;background:#090805bb;padding:9px 14px;pointer-events:none;opacity:0;transition:opacity .3s;}
-.photo-main-wrap:hover .photo-expand-hint {opacity:1;}
-#photo-lightbox {position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#090805;color:#eee5d4;overflow:hidden;}
-#photo-lightbox::backdrop {background:#090805ee;}
-#lightbox-stage {position:absolute;inset:75px 5vw 65px;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none;}
-#lightbox-img {display:block;max-width:100%;max-height:100%;width:auto;height:auto;transform-origin:center;user-select:none;}
-.lightbox-toolbar {position:absolute;top:22px;left:5vw;right:5vw;display:flex;align-items:center;justify-content:space-between;font:12px Arial,sans-serif;letter-spacing:.15em;z-index:2;}
-#photo-lightbox button {background:#15130e;border:1px solid #eee5d433;color:#eee5d4;padding:12px 18px;cursor:pointer;font:12px Arial,sans-serif;}
-#photo-lightbox button:hover {border-color:#eee5d4;}
-.lightbox-prev,.lightbox-next {position:absolute;top:50%;z-index:2;}
-.lightbox-prev {left:12px;}.lightbox-next {right:12px;}
-.lightbox-hint {position:absolute;bottom:20px;width:100%;text-align:center;font:11px Arial,sans-serif;color:#b7ae9d;}
 .project-actions [hidden] {display:none!important;}
 @media(max-width:800px) {
  .photo-viewer {display:flex;flex-direction:column;overflow-y:auto;padding:80px 22px 30px;gap:28px;}
  .photo-main-wrap {flex:none;min-height:180px;}
- #photo-main-img {max-height:60vh;max-width:100%;}
  .photo-meta-col {overflow:visible;flex:none;}
- .photo-nav {opacity:.8;}
- .photo-expand-hint {opacity:1;}
  .photo-statement-text {font-size:17px;}
  .photo-back {left:22px;}
- .lightbox-toolbar {left:16px;right:16px;}
- .lightbox-hint {font-size:10px;padding:0 15px;}
 }
 @media(prefers-reduced-motion:reduce) {
- .photo-panel,.photo-viewer,.photo-back,.photo-instagram span,.photo-instagram:after,#photo-main-img {transition:none!important;}
+ .photo-panel,.photo-viewer,.photo-back,.photo-instagram span,.photo-instagram:after {transition:none!important;}
 }
 
 /* Restore the same lateral panel transition as the other detail sections. */
@@ -1348,14 +1300,13 @@ nav a:hover { opacity: .85; }
 /* Keep weather documentation comfortably inside the viewport. */
 .weather-project .proj-play-col {min-height:0;justify-content:center;}
 .weather-project .proj-play-wrap {
-  flex:none;width:100%;max-width:900px;
-  height:min(66dvh,680px);margin:0 auto;
+  flex:1 1 0;min-height:0;width:100%;margin:0;
   background:transparent;border-color:transparent;
 }
 .weather-project .demo-image {
   position:absolute;inset:0;width:100%;height:100%;object-fit:contain;
 }
-.weather-project .proj-controls-hint {max-width:900px;margin:0 auto;line-height:1.6;}
+.weather-project .proj-controls-hint {max-width:900px;margin:0 auto;line-height:1.6;text-align:center;}
 /* Give the green lift, dark reveal and content entrance room to breathe. */
 .photo-panel.from-home {transition:opacity .65s ease,visibility .65s;}
 .photo-panel.active .photo-main-wrap {
@@ -1363,9 +1314,6 @@ nav a:hover { opacity: .85; }
 }
 .photo-panel.active .photo-meta-col {
   animation-duration:1.15s;animation-delay:.42s;
-}
-@media(max-width:800px) {
-  .weather-project .proj-play-wrap {height:min(55dvh,520px);}
 }
 @media(prefers-reduced-motion:reduce) {
   .photo-panel.from-home {transition:none!important;}
@@ -1485,7 +1433,7 @@ nav a:hover { opacity: .85; }
   .blob-inner { width: 100%; }
   .blob .blob-num { font-size: clamp(22px, 3.5vw, 38px); opacity: .3; }
   .blob .blob-label { font-size: clamp(9px, 1.65vw, 12px); letter-spacing: .1em; opacity: .8; }
-  .gallery-nav, .photo-nav { opacity: .85; }
+  .gallery-nav { opacity: .85; }
 }
 
 .work-card-summary {
@@ -1500,16 +1448,17 @@ nav a:hover { opacity: .85; }
 
 /* Readability pass (Dec 2026): larger, higher-contrast text in project pages.
    Remove this block to return to the previous sizes. */
-.proj-desc { font-size: 18px; opacity: .82; line-height: 1.65; }
+.proj-desc { font-size: 19px; font-style: normal; opacity: .88; line-height: 1.6; }
 .project-facts { font-size: 16px; }
 .project-facts dt { opacity: .72; }
 .proj-controls-hint { font-size: 13px; letter-spacing: .12em; opacity: .62; line-height: 1.6; }
 .proj-tag { font-size: 12px; opacity: .62; }
 .proj-modes-label { font-size: 12px; opacity: .58; }
 .proj-gh-link { font-size: 13px; opacity: .72; }
-.proj-modes li { font-size: 16px; }
+.proj-modes li { font-size: 17px; }
+.proj-modes li span { font-size: 15px; font-style: normal; }
 .work-card-summary { font-size: 16px; }
-@media (max-width: 600px) { .proj-desc { font-size: 17px; } }
+@media (max-width: 600px) { .proj-desc { font-size: 18px; } }
 
 /* Works fade in gently as they scroll into view.
    Pure CSS scroll-driven animation: runs off the main thread; browsers
@@ -1559,3 +1508,109 @@ nav a:hover { opacity: .85; }
 .work-card.featured.earlier .work-card-title { font-size: clamp(19px, 1.7vw, 24px); opacity: .7; }
 .work-card.featured.earlier .work-card-summary { display: none; }
 .work-card.featured.earlier:hover { background: rgba(255,255,255,.06); }
+
+/* ── Photography mosaic (Dec 2026) ─────────────────────────────
+   Every photo keeps its own proportions; places come from PHOTO_SETS
+   in script.js. The mosaic takes the largest size its frame allows. */
+.photo-panel { overflow: clip; }      /* photos wait outside the screen: nothing may scroll to them */
+.photo-main-wrap { container-type: size; }
+.photo-panel.active .photo-main-wrap { animation: none; overflow: visible; }    /* the photos slide in by themselves, from the edge of the screen */
+.photo-mosaic.is-leaving { position: absolute; aspect-ratio: auto; pointer-events: none; }
+.photo-mosaic {
+  position: relative; flex: none;
+  width: 100%;
+  width: min(100cqw, 100cqh * var(--ratio));
+  aspect-ratio: var(--ratio);
+}
+.photo-tile {
+  position: absolute;
+  left: var(--x); top: var(--y); width: var(--w); height: var(--h);
+  padding: 0; border: 0; background: #12110d; cursor: none; overflow: hidden;
+}
+.photo-tile img { display: block; width: 100%; height: 100%; transition: filter .35s ease; }
+.photo-tile::after {
+  content: ''; position: absolute; top: 10px; right: 10px; width: 32px; height: 32px; border-radius: 50%;
+  background: rgba(5,4,0,.55) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fffbf0' stroke-width='1.5' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6'/%3E%3Cpath d='M15 15l5.5 5.5'/%3E%3C/svg%3E") center / 17px no-repeat;
+  opacity: 0; transition: opacity .25s ease;
+}
+.photo-tile:focus-visible { outline: 2px solid var(--cream); outline-offset: -2px; z-index: 3; }
+.photo-tile:focus-visible::after { opacity: 1; }
+@media (hover: hover) {
+  .photo-tile:hover img { filter: brightness(1.1); }
+  .photo-tile:hover::after { opacity: 1; }
+}
+/* On a low window the text scrolls; the switch between collections stays in view. */
+.photo-counter, .photo-thumb-row { position: sticky; z-index: 1; background: #090805; }
+.photo-counter { bottom: 50px; padding-bottom: 10px; }
+.photo-thumb-row { bottom: 0; padding-top: 6px; }
+.photo-counter::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 28px; background: linear-gradient(#09080500, #090805); pointer-events: none; }
+@media (max-width: 800px), (max-width: 1100px) and (orientation: portrait), (max-height: 520px) {
+  /* The photos scroll below the Back button, not under it. */
+  .photo-viewer { display: flex; flex-direction: column; overflow-y: auto; height: calc(100% - 62px); margin-top: 62px; padding: 10px 22px 40px; gap: 0; }
+  .photo-main-wrap { container-type: normal; flex: none; overflow: visible; min-height: 0; }
+  .photo-mosaic { width: 100%; aspect-ratio: var(--phone-ratio); }
+  .photo-tile { left: var(--phone-x); top: var(--phone-y); width: var(--phone-w); height: var(--phone-h); }
+  .photo-meta-col { flex: none; overflow: visible; padding-top: 0; }
+  /* The switch between collections comes straight after the photos. */
+  .photo-counter, .photo-thumb-row { position: static; }
+  .photo-counter::before { display: none; }
+  .photo-counter { order: -2; margin-top: 0; padding: 24px 0 0; }
+  .photo-thumb-row { order: -1; padding: 14px 0 38px; }
+}
+
+/* A phone on its side: the wide mosaic, so whole photos fit on the screen. */
+@media (max-height: 520px) and (min-width: 600px) {
+  .photo-mosaic { aspect-ratio: var(--ratio); }
+  .photo-tile { left: var(--x); top: var(--y); width: var(--w); height: var(--h); }
+}
+
+/* Weather station: the picture frame uses all the room above the caption. */
+/* The row of dots keeps its own line above the picture. */
+.weather-project .demo-image, .weather-project .demo-video { top: 30px; height: calc(100% - 30px); }
+@media (max-width: 850px) { .weather-project .proj-play-wrap { flex: none; height: calc(min(55dvh, 520px) + 30px); } }
+@media (min-width: 601px) and (max-width: 850px), (max-height: 520px) { .weather-project .proj-play-wrap { flex: none; height: calc(min(66dvh, 680px) + 30px); } }
+
+/* ── Magnifier on project pictures ── */
+.demo-enlarge {
+  position: absolute; top: 12px; right: 12px; z-index: 11;
+  width: 40px; height: 40px; padding: 10px; border: 0; border-radius: 50%;
+  background: rgba(5,4,0,.55); color: var(--cream);
+  cursor: none; opacity: .85; transition: opacity .25s, background .25s;
+}
+.demo-enlarge svg { display: block; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+.demo-enlarge:hover { opacity: 1; background: rgba(5,4,0,.8); }
+.demo-enlarge[hidden], #photo-lightbox [hidden] { display: none; }
+.demo-image.active { cursor: none; }
+
+/* ── Full-screen picture: the picture, its order, its description ── */
+#photo-lightbox {
+  position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none;
+  margin: 0; padding: 0; border: 0; background: none; color: var(--cream); overflow: hidden;
+  cursor: zoom-out; overscroll-behavior: contain;
+  touch-action: pinch-zoom;   /* a sideways swipe is ours, not the browser's Back */
+}
+#photo-lightbox[open] { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }
+#photo-lightbox::backdrop { background: none; }
+.lightbox-bg { position: absolute; inset: 0; background: #090805; opacity: 0; }
+.lightbox-stage { position: relative; display: flex; align-items: center; justify-content: center; margin: 44px 6vw 0; min-width: 0; min-height: 0; outline: none; }
+#lightbox-img { display: block; flex: none; transform-origin: 0 0; background-size: 100% 100%; user-select: none; will-change: transform; }
+.lightbox-ghost { position: absolute; background-size: 100% 100%; pointer-events: none; }
+.lightbox-note { position: relative; justify-self: center; width: min(860px, 100vw - 44px); padding: 16px 0 24px; text-align: center; cursor: auto; opacity: 0; }
+.lightbox-order { display: flex; align-items: center; justify-content: center; gap: 10px; font: 12px Arial, sans-serif; letter-spacing: .2em; color: #d7cbb2; }
+.lightbox-order span { min-width: 5.5em; }
+#photo-lightbox button { border: 0; background: none; color: inherit; cursor: pointer; opacity: .55; transition: opacity .25s; }
+#photo-lightbox button:hover, #photo-lightbox button:focus-visible { opacity: 1; }
+.lightbox-order button { width: 44px; height: 36px; padding: 0; font: 18px Arial, sans-serif; letter-spacing: 0; }
+#lightbox-text { margin: 4px 0 0; font-size: 17px; line-height: 1.5; text-wrap: pretty; opacity: .85; }
+.lightbox-corner { position: absolute; top: 10px; right: 14px; opacity: 0; }
+.lightbox-corner button { width: 44px; height: 44px; padding: 0; font: 26px Arial, sans-serif; }
+@media (max-width: 800px) {
+  .lightbox-stage { margin: 56px 12px 0; }
+  .lightbox-note { padding: 10px 0 max(16px, env(safe-area-inset-bottom)); }
+  #lightbox-text { font-size: 16px; line-height: 1.45; }
+}
+@media (max-height: 520px) {
+  .lightbox-stage { margin-top: 12px; }
+  .lightbox-note { padding: 4px 0 10px; }
+  #lightbox-text { font-size: 14px; line-height: 1.35; }
+}

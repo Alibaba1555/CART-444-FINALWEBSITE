@@ -66,9 +66,9 @@
         data-category="Photography"
         data-color="#789262"
         data-works='[
-          {"title":"1","year":"2025","photo":"images/1.png"},
-          {"title":"2","year":"2025","photo":"images/2.png"},
-          {"title":"3","year":"2025","photo":"images/3.png"}
+          {"title":"1","year":"2025","photo":"images/photos/deer-s.jpg"},
+          {"title":"2","year":"2025","photo":"images/photos/kitchen-light-s.jpg"},
+          {"title":"3","year":"2025","photo":"images/photos/snow-lamp-s.jpg"}
         ]'>
         <div class="blob-shape">
           <svg width="258" height="362" viewBox="0 0 178 250" fill="none" style="overflow:visible">
@@ -199,6 +199,7 @@
             title="Interactive project preview"></iframe>
 
           <img id="demo-image" class="demo-image" src="" alt="Project preview image">
+          <button type="button" id="demo-enlarge" class="demo-enlarge" aria-label="Enlarge picture" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5"/></svg></button>
 
           <div class="game-frame-placeholder" id="game-placeholder">
             <span>Loading game…</span>
@@ -259,9 +260,7 @@
 
     <div class="photo-viewer">
       <div class="photo-main-wrap">
-        <img id="photo-main-img" src="" alt="" role="button" tabindex="0" aria-label="Open full-screen collection" /><span class="photo-expand-hint">Click to explore ↗</span>
-        <button class="photo-nav photo-prev" id="photo-prev">&#8592;</button>
-        <button class="photo-nav photo-next" id="photo-next">&#8594;</button>
+        <div class="photo-mosaic" id="photo-mosaic"></div>
       </div>
 
       <div class="photo-meta-col">
@@ -276,11 +275,18 @@
   </div>
 
 
-  <dialog id="photo-lightbox" aria-label="Full-screen photography collection">
-    <div class="lightbox-toolbar"><span id="lightbox-count"></span><div><button id="lightbox-zoom" type="button">Zoom +</button><button id="lightbox-close" type="button" autofocus>Close ×</button></div></div>
-    <div id="lightbox-stage"><img id="lightbox-img" alt="" draggable="false"></div>
-    <button class="lightbox-prev" id="lightbox-prev" aria-label="Previous collection">←</button><button class="lightbox-next" id="lightbox-next" aria-label="Next collection">→</button>
-    <p class="lightbox-hint">Scroll or use Zoom to magnify · Drag to explore · Esc to close</p>
+  <dialog id="photo-lightbox" aria-label="Full-screen picture">
+    <div class="lightbox-bg" id="lightbox-bg"></div>
+    <div class="lightbox-stage" id="lightbox-stage" tabindex="-1" autofocus><img id="lightbox-img" alt="" draggable="false"></div>
+    <div class="lightbox-note" id="lightbox-note">
+      <div class="lightbox-order">
+        <button type="button" id="lightbox-prev" aria-label="Previous picture">←</button>
+        <span id="lightbox-count" aria-live="polite"></span>
+        <button type="button" id="lightbox-next" aria-label="Next picture">→</button>
+      </div>
+      <p id="lightbox-text" aria-live="polite"></p>
+    </div>
+    <div class="lightbox-corner" id="lightbox-corner"><button type="button" aria-label="Close">×</button></div>
   </dialog>
   <!-- ── About / Crawl panel ── -->
   <div class="about-panel reading-mode" id="about-panel">
