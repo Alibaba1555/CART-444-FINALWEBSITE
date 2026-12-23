@@ -29,14 +29,15 @@ document.addEventListener('mousemove', e => {
   ring.style.visibility = 'visible';
   portfolioCursorVisible = true;
 });
-document.querySelectorAll('iframe').forEach(frame => {
+function hideCursorOver(frame) {
   frame.addEventListener('pointerenter', hidePortfolioCursor);
   frame.addEventListener('mouseenter', hidePortfolioCursor);
   // Also cover a preview that loads directly underneath a stationary pointer.
   frame.addEventListener('load', () => {
     if (document.elementFromPoint(mx, my) === frame) hidePortfolioCursor();
   });
-});
+}
+document.querySelectorAll('iframe').forEach(hideCursorOver);
 document.documentElement.addEventListener('mouseleave', hidePortfolioCursor);
 window.addEventListener('blur', hidePortfolioCursor);
 document.addEventListener('visibilitychange', () => {
@@ -50,6 +51,74 @@ document.addEventListener('visibilitychange', () => {
   ring.style.top = ry + 'px';
   requestAnimationFrame(rafCursor);
 })();
+
+// ── How things move ──────────────────────────────────────────
+// Everything travels like film through a viewer: what arrives and what leaves
+// go the same way at the same time, on the same curve. Nothing fades or pops.
+const RISE = 'cubic-bezier(.16,.84,.28,1)';     // coming to rest on a page that opens
+const FILM = 'cubic-bezier(.62,.02,.16,1)';     // one thing taking the place of another (--film in the stylesheet)
+const SINK = 'cubic-bezier(.4,.1,.7,.4)';       // leaving a page that closes
+const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+const onFilm = part => part.getAnimations().filter(a => a.id === 'film');
+// Brings the parts of a page up from below the screen, the top one first.
+function rise(parts, wait = 0) {
+  if (calm.matches) return [];
+  const far = window.innerHeight, letScroll = holdScroll(parts[0]);
+  parts.forEach(part => onFilm(part).forEach(a => a.cancel()));
+  const moves = parts.filter(part => part.getBoundingClientRect().top < far)      // the rest is further down the page
+    .map((part, i) => part.animate([{translate: `0 ${far}px`}, {translate: '0 0'}],
+      {id: 'film', duration: 1400, delay: wait + i * 70, easing: RISE, fill: 'backwards'}));
+  Promise.allSettled(moves.map(a => a.finished)).then(letScroll);
+  return moves;
+}
+// Lets them sink back below it, the lowest one first.
+function sink(parts) {
+  if (calm.matches) return Promise.resolve();
+  const far = window.innerHeight, letScroll = holdScroll(parts[0]), seen = [];
+  parts.forEach(part => {
+    const {top, bottom} = part.getBoundingClientRect();
+    if (top < far && bottom > 0) seen.unshift(part);
+    else onFilm(part).forEach(a => a.pause());         // on its way up, but not in sight yet: it stays there
+  });
+  const moves = seen.map((part, i) => part.animate([{}, {translate: `0 ${far}px`}],
+    {id: 'film', duration: 520, delay: i * Math.min(30, 120 / seen.length), easing: SINK, fill: 'forwards'}));
+  return Promise.allSettled(moves.map(a => a.finished)).then(letScroll);
+}
+// A page that fits the screen must not offer to scroll to the parts below it.
+function holdScroll(part) {
+  const page = part.closest('.panel-content, .contact-content');
+  if (!page || page.scrollHeight > page.clientHeight) return () => {};
+  page.style.overflowY = 'hidden';
+  return () => { page.style.overflowY = ''; };
+}
+// Closes a page that stands on the coloured tide: its parts sink, then it is put away.
+function leavePage(page, parts) {
+  page.classList.add('is-leaving');
+  page.classList.remove('active');
+  sink(parts).then(() => {
+    page.classList.remove('is-leaving');
+    parts.forEach(part => onFilm(part).forEach(a => a.cancel()));
+  });
+}
+// A line of text belongs to its picture: it changes, or travels, with it.
+// `settled` runs while the page has the size it will have at the end.
+function changeLine(box, text, far = 0, timing = {}, settled = () => {}) {
+  const old = box.lastElementChild, line = document.createElement('span'), before = box.offsetHeight;
+  line.textContent = text;
+  if (!far || !old) { box.replaceChildren(line); settled(); return []; }
+  old.classList.add('is-leaving');
+  old.setAttribute('aria-hidden', 'true');
+  box.append(line);
+  const after = box.offsetHeight;
+  settled();
+  const moves = [
+    line.animate([{translate: far + 'px 0'}, {translate: '0 0'}], timing),
+    old.animate([{translate: '0 0'}, {translate: -far + 'px 0'}], timing)
+  ];
+  if (after !== before) moves.push(box.animate([{height: before + 'px'}, {height: after + 'px'}], timing));
+  return moves;
+}
 
 const PROJECT_DATA = {
   accessibleweather: {
@@ -535,6 +604,7 @@ function setHomeAvailable(available) {
   homeHeader.inert = !available;
   homeScene.inert = !available;
 }
+const sectionParts = () => [panel.querySelector('.panel-header'), ...worksGrid.children];
 let activeBlob = null;
 let lastFlight = {};
 
@@ -596,7 +666,7 @@ function flyBlob(blob) {
         if(id==='blob-photography') {
           photoPanel.classList.add('from-home');
           openPhotoViewer(0);
-        } else {panel.classList.add('active');panel.style.color='#ffffff';}
+        } else {panel.classList.add('active');panel.style.color='#ffffff';rise(sectionParts());}
       }, id==='blob-photography'?.72:.46);
     }
     if(progress<1)requestAnimationFrame(frame);
@@ -734,7 +804,7 @@ document.querySelectorAll('.blob').forEach(blob => {
 
 const projPanel = document.getElementById('proj-panel');
 const projBack = document.getElementById('proj-back');
-const gameFrame = document.getElementById('game-frame');
+let gameFrame = document.getElementById('game-frame');
 const gamePH = document.getElementById('game-placeholder');
 const gameExtLink = document.getElementById('game-external');
 const demoImage = document.getElementById('demo-image');
@@ -745,17 +815,28 @@ let galleryImages = [];
 let galleryCaptions = [];
 let galleryPosters = {};
 let galleryIndex  = 0;
+let galleryWanted = null;     // the picture asked for, while it loads or others still move
+let galleryRequest = 0;
+let galleryMotion = [];       // pictures on their way through the frame
 let galleryTimer  = null;
 let galleryManual = false;
 let galleryPending = null;
+let projectOpened = 0;
+const isClip = src => /\.(mov|mp4|webm)$/i.test(src || '');
+const stillOf = (src, posters) => isClip(src) ? posters?.[src] : src;      // a clip has a still picture to stand for it
+const galleryHint = document.querySelector('.proj-controls-hint');
 const mediaWrap = document.querySelector('.proj-play-wrap');
-const demoVideo = document.createElement('video');
-demoVideo.className = 'demo-video';
-demoVideo.controls = true;
-demoVideo.playsInline = true;
-demoVideo.preload = 'metadata';
-demoVideo.setAttribute('aria-label', 'Accessible Weather hardware demonstration');
-mediaWrap.appendChild(demoVideo);
+let demoVideo;
+function newProjectVideo() {
+  demoVideo = document.createElement('video');
+  demoVideo.className = 'demo-video';
+  demoVideo.controls = true;
+  demoVideo.playsInline = true;
+  demoVideo.preload = 'metadata';
+  demoVideo.hidden = true;
+  mediaWrap.append(demoVideo);
+}
+newProjectVideo();
 function clearProjectVideo() {
   demoVideo.pause();
   demoVideo.hidden = true;
@@ -766,7 +847,7 @@ function clearProjectVideo() {
   demoVideo.removeAttribute('poster');
   demoVideo.load();
 }
-clearProjectVideo();
+gamePH.classList.add('hidden');
 function fitRotatedHardware() {
   const rotated = demoImage.classList.contains('hardware-rotated');
   demoImage.style.width = rotated ? Math.max(1, mediaWrap.clientHeight - 64) + 'px' : '';
@@ -774,61 +855,146 @@ function fitRotatedHardware() {
 }
 new ResizeObserver(fitRotatedHardware).observe(mediaWrap);
 
-function showGalleryFrame(idx) {
-  if (!galleryImages.length) return;
-  galleryIndex = ((idx % galleryImages.length) + galleryImages.length) % galleryImages.length;
-  const src = galleryImages[galleryIndex];
-  const isVideo = /\.(mov|mp4|webm)$/i.test(src);
+// The next picture is loaded first. Then it and the one on show move on
+// together through the frame, with the line of text under them.
+function showGalleryFrame(idx, still = false) {
+  const count = galleryImages.length;
+  if (!count) return;
+  const at = ((idx % count) + count) % count;
+  const empty = demoVideo.hidden && !demoImage.classList.contains('active');
+  document.querySelectorAll('.gallery-dot').forEach((d, i) => d.classList.toggle('active', i === at));
+  if (still) {                  // changed behind the full-screen viewer
+    finishGallery();
+    changePicture(at, 0);
+    return;
+  }
+  galleryWanted = idx;
+  if (galleryMotion.length) {   // let this movement run out, faster, and go on from there
+    galleryMotion.forEach(a => a.updatePlaybackRate(2.4));
+    return;
+  }
+  const request = ++galleryRequest;
+  if (at === galleryIndex && !empty) {
+    galleryWanted = null;
+    startGalleryAuto();
+    return;
+  }
+  loadStill(at).then(() => {
+    if (request !== galleryRequest) return;
+    // The first picture rides in with the page. If it loads later, it slides in by itself.
+    const late = performance.now() - projectOpened > 600;
+    changePicture(at, empty ? Number(late) : Math.sign(idx - galleryIndex));
+  });
+}
+function loadStill(at) {
+  const still = stillOf(galleryImages[at % galleryImages.length], galleryPosters);
+  return still ? loadPicture(still).catch(() => {}) : Promise.resolve();
+}
+function changePicture(at, by) {
+  const src = galleryImages[at], clip = isClip(src), caption = galleryCaptions[at] || '';
+  const slide = by && !calm.matches, before = mediaWrap.offsetHeight;
+  const leaving = slide ? takePictureOut() : null;
+  galleryIndex = at;
+  galleryWanted = null;
+
   clearProjectVideo();
-  demoImage.classList.toggle('active', !isVideo);
-  demoEnlarge.hidden = isVideo;
+  demoImage.classList.toggle('active', !clip);
   demoImage.classList.toggle('hardware-rotated', src === 'images/weather-hardware.png');
   fitRotatedHardware();
+  demoEnlarge.hidden = clip;
+  clearTimeout(galleryPending);
+  gamePH.classList.add('hidden');
   const external = document.getElementById('game-external');
-  external.parentElement.style.display = isVideo ? '' : 'none';
-  if (isVideo) {
+  external.parentElement.style.display = clip ? '' : 'none';
+  if (clip) {
     demoImage.removeAttribute('src');
     demoVideo.hidden = false;
     if (galleryPosters[src]) demoVideo.poster = galleryPosters[src];
-    demoVideo.setAttribute('aria-label', galleryCaptions[galleryIndex] || 'Project video ' + (galleryIndex + 1));
+    demoVideo.setAttribute('aria-label', caption || 'Project video ' + (at + 1));
     demoVideo.src = src;
     if (!galleryManual) {
-      // Auto gallery: behave like the old GIFs (muted, no controls), but wait
-      // for the clip to finish before moving on.
-      stopGalleryAuto();
+      // In a gallery that runs by itself a clip plays like a GIF, muted and
+      // without controls; the next picture follows when it ends.
       demoVideo.controls = false;
       demoVideo.muted = true;
-      demoVideo.onended = () => { showGalleryFrame(galleryIndex + 1); startGalleryAuto(); };
+      demoVideo.onended = () => showGalleryFrame(galleryIndex + 1);
       demoVideo.play().catch(() => { demoVideo.controls = true; });
     }
     external.href = src;
     external.textContent = 'Video not playing? Open the original file ↗';
   } else {
-    demoImage.style.opacity = '0';
-    demoImage.onload = () => {
-      demoImage.style.opacity = '1';
-      placeEnlarge();
-    };
+    demoImage.onload = placeEnlarge;
     demoImage.src = src;
-    demoImage.alt = galleryCaptions[galleryIndex] || 'Project image ' + (galleryIndex + 1);
+    demoImage.alt = caption || 'Project image ' + (at + 1);
+    placeEnlarge();
   }
-  if (galleryCaptions.length) document.querySelector('.proj-controls-hint').textContent = (galleryIndex + 1) + ' / ' + galleryImages.length + ' · ' + galleryCaptions[galleryIndex];
-  gamePH.classList.add('hidden');
-  // Update dots
-  document.querySelectorAll('.gallery-dot').forEach((d,i) => {
-    d.classList.toggle('active', i === galleryIndex);
+
+  const far = slide ? by * (mediaWrap.clientWidth + 24) : 0;
+  const timing = {duration: 1000, easing: FILM, fill: 'both'};
+  const text = galleryCaptions.length ? changeLine(galleryHint, `${at + 1} / ${galleryImages.length} · ${caption}`, far, {...timing, delay: 50}) : [];
+  if (!slide) { startGalleryAuto(); return; }
+
+  const after = mediaWrap.offsetHeight;
+  const move = (el, from, to) => el.animate([{translate: from + 'px 0'}, {translate: to + 'px 0'}], timing);
+  galleryMotion = [move(clip ? demoVideo : demoImage, far, 0), move(demoEnlarge, far, 0), ...text];
+  if (leaving) galleryMotion.push(move(leaving, 0, -far));
+  // Where the frame takes the height of its picture, it grows or shrinks on the way.
+  if (after !== before && !frameIsFixed())
+    galleryMotion.push(mediaWrap.animate([{height: before + 'px'}, {height: after + 'px'}], timing));
+  const request = galleryRequest;
+  Promise.allSettled(galleryMotion.map(a => a.finished)).then(() => {
+    if (request !== galleryRequest) return;
+    const next = galleryWanted;
+    finishGallery();
+    if (next === null) startGalleryAuto(); else showGalleryFrame(next);
   });
 }
+// What is in the frame goes into a layer of its own, to leave while the next one arrives.
+function takePictureOut() {
+  let layer = null;
+  if (!demoVideo.hidden) {
+    layer = demoVideo;                // the clip itself: it stops and goes
+    layer.pause();
+    layer.onended = null;
+    newProjectVideo();
+  } else if (demoImage.classList.contains('active')) {
+    layer = document.createElement('div');
+    layer.append(demoImage.cloneNode(), demoEnlarge.cloneNode(true));
+    layer.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
+    mediaWrap.append(layer);
+  }
+  if (layer) {
+    layer.classList.add('gallery-leaving');
+    layer.inert = true;
+  }
+  return layer;
+}
+const frameIsFixed = () => getComputedStyle(mediaWrap).flexGrow !== '0';      // or else it takes the height of its picture
+function finishGallery() {
+  ++galleryRequest;
+  galleryWanted = null;
+  galleryMotion.forEach(a => a.cancel());
+  galleryMotion = [];
+  projPanel.querySelectorAll('.gallery-leaving, .proj-controls-hint .is-leaving').forEach(el => el.remove());
+  placeEnlarge();
+}
+function stepGallery(by) {
+  stopGalleryAuto();
+  showGalleryFrame((galleryWanted ?? galleryIndex) + by);
+}
 
+// At rest: the next picture loads, and where the gallery runs by itself it follows in a while.
 function startGalleryAuto() {
   stopGalleryAuto();
-  if (galleryManual || !projPanel.classList.contains('active')) return;
-  // A playing clip advances the gallery itself when it ends.
-  if (/\.(mov|mp4|webm)$/i.test(galleryImages[galleryIndex] || '')) return;
-  galleryTimer = setInterval(() => showGalleryFrame(galleryIndex + 1), 3200);
+  if (galleryImages.length < 2 || lightbox.open || !projPanel.classList.contains('active')) return;
+  loadStill(galleryIndex + 1);
+  if (galleryManual) return;
+  if (isClip(galleryImages[galleryIndex])) return;      // a playing clip moves on by itself when it ends
+  galleryTimer = setTimeout(() => showGalleryFrame(galleryIndex + 1), 3200);
 }
 function stopGalleryAuto() {
-  if (galleryTimer) { clearInterval(galleryTimer); galleryTimer = null; }
+  clearTimeout(galleryTimer);
+  galleryTimer = null;
 }
 
 let frameFallback, projectCleanup;
@@ -838,6 +1004,15 @@ function setFrameSrc(url) {
   const target = url || 'about:blank';
   try { gameFrame.contentWindow.location.replace(target); }
   catch (e) { gameFrame.src = target; }
+}
+// Every visit gets a frame of its own: a step back in the browser history
+// would empty a shared one while its page is still on the way out.
+function newFrame() {
+  const old = gameFrame;
+  gameFrame = old.cloneNode();
+  gameFrame.removeAttribute('src');
+  old.replaceWith(gameFrame);
+  hideCursorOver(gameFrame);
 }
 function cancelProjectCallbacks() {
   clearTimeout(galleryPending);
@@ -880,10 +1055,11 @@ function openProject(card) {
     const dd = document.createElement('dd'); dd.textContent = value;
     factsEl.append(dt, dd);
   });
-  document.querySelector('.proj-controls-hint').textContent =
+  changeLine(galleryHint,
     projectId === 'cornerset' ? 'Interactive prototype · payments are simulated' :
-    data.gallery ? 'Use the arrows to browse project images' :
-    play && play !== '#' ? 'See the game instructions for controls' : '';
+    data.gallery && data.captions ? `1 / ${data.gallery.length} · ${data.captions[0]}` :
+    data.gallery ? (data.gallery.length > 1 ? 'Use the arrows to browse project images' : '') :
+    play && play !== '#' ? 'See the game instructions for controls' : '');
 
 
   document.getElementById('proj-title').textContent    = title;
@@ -921,12 +1097,13 @@ function openProject(card) {
   clearProjectVideo();
   galleryManual = !!data.manualGallery;
   stopGalleryAuto();
+  finishGallery();
   setFrameSrc('');
   demoEnlarge.hidden = true;
   demoImage.classList.remove('active');
-  demoImage.style.opacity = '1';
   demoImage.removeAttribute('src');
-  gamePH.classList.remove('hidden');
+  projPanel.classList.toggle('has-gallery', !!data.gallery);
+  gamePH.classList.toggle('hidden', !!data.gallery);
   gamePH.querySelector('span').textContent = 'Loading…';
 
   // Remove old gallery nav if any
@@ -951,32 +1128,29 @@ function openProject(card) {
     // Build prev/next arrows
     const nav = document.createElement('div');
     nav.className = 'gallery-nav';
+    nav.hidden = galleryImages.length < 2;
     nav.innerHTML = `<button class="gal-prev">&#8592;</button><button class="gal-next">&#8594;</button>`;
     document.querySelector('.proj-play-wrap').appendChild(nav);
 
-    nav.querySelector('.gal-prev').addEventListener('click', () => {
-      stopGalleryAuto(); showGalleryFrame(galleryIndex - 1); startGalleryAuto();
-    });
-    nav.querySelector('.gal-next').addEventListener('click', () => {
-      stopGalleryAuto(); showGalleryFrame(galleryIndex + 1); startGalleryAuto();
-    });
+    nav.querySelector('.gal-prev').addEventListener('click', () => stepGallery(-1));
+    nav.querySelector('.gal-next').addEventListener('click', () => stepGallery(1));
 
-    // Hide external link row — no playable version
-    ghExternal.parentElement.style.display = 'none';
-
-    galleryPending = setTimeout(() => { showGalleryFrame(0); startGalleryAuto(); }, 500);
+    projectOpened = performance.now();
+    showGalleryFrame(0);
+    galleryPending = setTimeout(() => gamePH.classList.remove('hidden'), 1200);      // a slow connection: say so
 
   } else if (play && play !== '#') {
     // ── Iframe / playable mode ──────────────────────────────────
     ghExternal.parentElement.style.display = '';
     ghExternal.href = play;
     ghExternal.textContent = 'Open in new tab ↗';
+    newFrame();
     galleryPending = setTimeout(() => {
       setFrameSrc(play);
       const hide = () => gamePH.classList.add('hidden');
       gameFrame.onload = hide;
       frameFallback = setTimeout(hide, 5000);
-    }, 600);
+    }, 700);          // when the page has almost come to rest
   } else {
     ghExternal.parentElement.style.display = '';
     ghExternal.href = github !== '#' ? github : '#';
@@ -984,25 +1158,31 @@ function openProject(card) {
     gamePH.querySelector('span').textContent = 'Playable demo not embedded';
   }
 
+  // The list moves on to the left as the project follows it in from the right.
+  panel.classList.add('is-behind');
+  projPanel.offsetWidth;            // a side panel for details takes its place first, unseen
   projPanel.classList.add('active');
 }
 
 function closeProject() {
   setProjectHash(null);
   cancelProjectCallbacks();
-  clearProjectVideo();
-  projPanel.classList.remove('active');
-  demoEnlarge.hidden = true;
   stopGalleryAuto();
+  demoVideo.pause();
+  panel.classList.remove('is-behind');
+  projPanel.classList.remove('active');
   projectCleanup = setTimeout(() => {
+    finishGallery();
+    clearProjectVideo();
+    demoEnlarge.hidden = true;
     setFrameSrc('');
     demoImage.classList.remove('active');
     demoImage.removeAttribute('src');
-    gamePH.classList.remove('hidden');
+    gamePH.classList.add('hidden');
     gamePH.querySelector('span').textContent = 'Loading game…';
     document.querySelectorAll('.gallery-nav, .gallery-dots').forEach(el => el.remove());
     galleryImages = [];
-  }, 700);
+  }, 1000);
 }
 
 projBack.addEventListener('click', closeProject);
@@ -1018,6 +1198,14 @@ projBack.addEventListener('mouseleave', () => {
 document.addEventListener('click', e => {
   const card = e.target.closest('.work-card.featured');
   if (card) openProject(card);
+});
+// Pointing at a project loads its first picture, so it can ride in with the page.
+document.addEventListener('pointerover', e => {
+  const card = e.target.closest?.('.work-card.featured');
+  if (!card || card.dataset.warm) return;
+  card.dataset.warm = '1';
+  const data = PROJECT_DATA[card.dataset.project], still = stillOf(data?.gallery?.[0], data?.posters);
+  if (still) loadPicture(still).catch(() => {});
 });
 
 
@@ -1080,6 +1268,7 @@ const PHOTO_SETS = [
 ];
 const photoViewer  = photoPanel.querySelector('.photo-viewer');
 const photoWrap    = photoPanel.querySelector('.photo-main-wrap');
+const photoText    = photoPanel.querySelector('.photo-meta-col');
 const photoMosaic  = document.getElementById('photo-mosaic');
 const photoCounter = document.getElementById('photo-counter');
 const photoThumbRow= document.getElementById('photo-thumb-row');
@@ -1090,7 +1279,6 @@ let photoNext = null;       // a collection asked for while the photos were stil
 let photoHeld = null;       // photos lifted off the page, waiting for the next ones to load
 let photoMotion = [];       // the movements under way, one per photo
 let photoRequest = 0;
-const reducedPhotoMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 function finishPhotoMotion() {
   ++photoRequest;
   photoNext = photoHeld = null;
@@ -1137,7 +1325,7 @@ function showPhotoSet(idx, entering = false) {
 
   const hadFocus = photoMosaic.contains(document.activeElement);
   const by = !entering && idx < photoSet ? -1 : 1;
-  const slide = !reducedPhotoMotion.matches && (entering || photoHeld?.set !== target);
+  const slide = !calm.matches && (entering || photoHeld?.set !== target);
   if (entering || !slide) finishPhotoMotion();
   const old = slide && !entering ? photoHeld || liftPhotos() : null;
   photoMotion.forEach(a => a.cancel());       // only when the last ones had not set off yet
@@ -1157,6 +1345,8 @@ function showPhotoSet(idx, entering = false) {
   if (!slide) return sharpenTiles();
 
   const group = setOff(old ? old.tiles : [], tiles, by, entering);
+  if (entering) group.push(...rise([photoText], 540));      // the text is the last column of the wave
+  group.forEach(a => a.pause());
   photoMotion = [...group];
   // Everything waits for the new photos to load, then sets off together.
   const loaded = Promise.all(tiles.map(tile => tile.firstElementChild.decode().catch(() => {})));
@@ -1208,11 +1398,10 @@ function setOff(leaving, arriving, by, entering) {
     const path = isNew ? [`translateY(${far}px)`, 'none'] : ['none', `translateY(${-far}px)`];
     const a = tile.animate(path.map(transform => ({transform})), {
       duration: entering ? 1500 : 1100,
-      delay: delay + (entering ? 300 : 0),
-      easing: entering ? 'cubic-bezier(.16,.84,.28,1)' : 'cubic-bezier(.62,.02,.16,1)',
+      delay: delay + (entering ? 160 : 0),
+      easing: entering ? RISE : FILM,
       fill: 'both'
     });
-    a.pause();
     a.finished.then(() => { if (isNew) a.cancel(); }, () => {});
     return a;
   });
@@ -1224,9 +1413,9 @@ function liftPhotos() {
   layer.classList.add('is-leaving');
   layer.inert = true;
   // On a phone the text stands under the photos: a copy of what shows of it leaves with them.
-  const text = photoPanel.querySelector('.photo-meta-col'), box = text.getBoundingClientRect();
+  const box = photoText.getBoundingClientRect();
   if (getComputedStyle(photoViewer).display === 'flex' && box.top < window.innerHeight) {
-    const copy = text.cloneNode(true);
+    const copy = photoText.cloneNode(true);
     copy.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
     copy.style.cssText = `position:absolute;animation:none;overflow:hidden;left:${box.left - rect.left}px;top:${box.top - rect.top}px;width:${box.width}px;height:${window.innerHeight - box.top}px;-webkit-mask-image:linear-gradient(#000 calc(100% - 56px),transparent);mask-image:linear-gradient(#000 calc(100% - 56px),transparent)`;
     tiles.push(copy);
@@ -1267,7 +1456,9 @@ function openPhotoViewer(startIdx) {
 }
 photoBack.addEventListener('click', () => {
   photoNext = null;
-  photoPanel.classList.remove('active');
+  const low = tile => tile.getBoundingClientRect().bottom;
+  const photos = photoMotion.length ? [photoWrap] : [...photoMosaic.children].sort((a, b) => low(a) - low(b));
+  leavePage(photoPanel, [...photos, photoText]);
   if(photoPanel.classList.contains('from-home')) closeBtn.click();
 });
 
@@ -1284,13 +1475,14 @@ const lightboxCount = document.getElementById('lightbox-count');
 const lightboxText  = document.getElementById('lightbox-text');
 const lightboxCorner = document.getElementById('lightbox-corner');
 const LIFT_EASE = 'cubic-bezier(.3,.7,.1,1)';
-const isClip = src => /\.(mov|mp4|webm)$/i.test(src);
 
 // While open: {items, at, from, element(i), step(i), settle(), closed()}. An item is
 // {src, small, w, h, order, text, name}; w and h are filled in once known.
 let viewer = null;
 let viewerClosing = false;
 let viewerRequest = 0;
+let viewerWanted = null;    // the picture asked for, while it loads or others still pass
+let viewerMotion = [];      // pictures passing through
 let viewerLifted = null;    // the picture on the page that is hidden while it is "in the air"
 
 // Where the picture itself sits inside its box (object-fit: contain).
@@ -1303,9 +1495,11 @@ function pictureRect(img) {
 }
 // The magnifier sits in the picture's own top-right corner.
 function placeEnlarge() {
-  if (!demoImage.naturalWidth) return;
+  if (!demoImage.naturalWidth || galleryMotion.length) return;
   const box = mediaWrap.getBoundingClientRect(), r = pictureRect(demoImage), gap = box.width < 500 ? 8 : 12;
-  demoEnlarge.style.top = Math.max(0, r.top - box.top) + gap + 'px';
+  // Measured from the middle where a longer description may still take a line from the frame.
+  const top = Math.max(0, r.top - box.top) + gap;
+  demoEnlarge.style.top = frameIsFixed() ? `calc(50% + ${top - mediaWrap.clientHeight / 2}px)` : top + 'px';
   demoEnlarge.style.right = Math.max(0, box.right - r.right) + gap + 'px';
 }
 new ResizeObserver(placeEnlarge).observe(mediaWrap);
@@ -1318,17 +1512,17 @@ function fitLightbox() {
   lightboxImg.style.width = item.w * s + 'px';
   lightboxImg.style.height = item.h * s + 'px';
 }
-function describeLightbox() {
+function describeLightbox(far, timing) {
   const item = viewer.items[viewer.at];
   lightboxCount.textContent = item.order;
-  lightboxText.textContent = item.text;
   lightboxText.hidden = !item.text;
   lightboxImg.alt = item.name || item.text || 'Picture ' + item.order;
+  return changeLine(lightboxText, item.text, far, timing, fitLightbox);
 }
 function fade(el, to, duration, delay = 0) {
   const from = getComputedStyle(el).opacity;
   el.getAnimations().forEach(a => a.cancel());
-  return el.animate([{opacity: from}, {opacity: to}], {duration: reducedPhotoMotion.matches ? 0 : duration, delay, easing: 'ease', fill: 'both'});
+  return el.animate([{opacity: from}, {opacity: to}], {duration: calm.matches ? 0 : duration, delay, easing: 'ease', fill: 'both'});
 }
 function lift(el) {
   if (viewerLifted && viewerLifted !== el) viewerLifted.style.visibility = '';
@@ -1341,7 +1535,7 @@ function fly(from, to, duration) {
   const rest = lightboxImg.getBoundingClientRect();
   const frame = r => r ? `translate(${r.left - rest.left}px,${r.top - rest.top}px) scale(${r.width / rest.width},${r.height / rest.height})` : 'none';
   return lightboxImg.animate([{transform: frame(from)}, {transform: frame(to)}],
-    {duration: reducedPhotoMotion.matches ? 0 : duration, easing: LIFT_EASE, fill: 'both'});
+    {duration: calm.matches ? 0 : duration, easing: LIFT_EASE, fill: 'both'});
 }
 async function loadPicture(src) {
   const img = new Image();
@@ -1387,44 +1581,68 @@ function openLightbox(next) {
   preloadNext();
 }
 
-async function stepLightbox(by) {
+// The pictures pass through the viewer like film, too. `pulled` is how far a
+// finger has already moved the one on show.
+function stepLightbox(by, pulled = 0) {
   if (!viewer || viewerClosing || viewer.items.length < 2) return;
-  const n = viewer.items.length, request = ++viewerRequest;
-  viewer.at = (viewer.at + by + n) % n;
-  const item = viewer.items[viewer.at];
-  // The page behind follows along, so closing returns to the right picture.
-  viewer.step(viewer.at);
-  lift(viewer.element(viewer.at));
-
-  lightboxStage.querySelectorAll('.lightbox-ghost').forEach(g => g.remove());
-  const quick = reducedPhotoMotion.matches ? 0 : 1;
-  const visible = lightboxImg.style.opacity !== '0';      // not while the last one is still loading
-  const ghost = lightboxImg.cloneNode();
-  const box = lightboxImg.getBoundingClientRect(), stage = lightboxStage.getBoundingClientRect();
-  ghost.removeAttribute('id'); ghost.alt = ''; ghost.className = 'lightbox-ghost';
-  ghost.style.cssText += `;left:${box.left - stage.left}px;top:${box.top - stage.top}px;width:${box.width}px;height:${box.height}px`;
-  lightboxImg.getAnimations().forEach(a => a.cancel());
-  lightboxImg.style.opacity = '0';
-  if (visible) {
-    lightboxStage.append(ghost);
-    ghost.animate([{opacity: 1, transform: 'none'}, {opacity: 0, transform: `translateX(${-by * 26}px)`}], {duration: 240 * quick, easing: 'ease', fill: 'forwards'}).onfinish = () => ghost.remove();
+  const idx = viewerWanted = (viewerWanted ?? viewer.at) + by;
+  if (viewerMotion.length) {    // let this movement run out, faster, and go on from there
+    viewerMotion.forEach(a => a.updatePlaybackRate(2.4));
+    return;
   }
-  describeLightbox();
-  lightboxText.animate([{opacity: 0}, {opacity: .85}], {duration: 380 * quick, easing: 'ease'});
+  const n = viewer.items.length, at = ((idx % n) + n) % n, item = viewer.items[at], request = ++viewerRequest;
+  if (at === viewer.at) {
+    viewerWanted = null;
+    springBack();
+    sharpen(item, request);
+    return;
+  }
+  loadPicture(item.small || item.src).catch(() => null).then(img => {
+    if (request !== viewerRequest || viewerClosing) return;
+    if (img) {
+      item.w = item.w || img.naturalWidth;
+      item.h = item.h || img.naturalHeight;
+    }
+    passOn(at, Math.sign(idx - viewer.at), pulled);
+  });
+}
+function passOn(at, by, pulled) {
+  const request = viewerRequest, item = viewer.items[at];
+  const box = lightboxImg.getBoundingClientRect(), stage = lightboxStage.getBoundingClientRect();
+  const ghost = lightboxImg.cloneNode();      // the one on show, on its way out
+  ghost.removeAttribute('id'); ghost.alt = ''; ghost.className = 'lightbox-ghost';
+  ghost.style.cssText += `;translate:none;left:${box.left - stage.left}px;top:${box.top - stage.top}px;width:${box.width}px;height:${box.height}px`;
+  lightboxStage.append(ghost);
 
-  try {
-    const img = await loadPicture(item.small || item.src);
-    item.w = item.w || img.naturalWidth;
-    item.h = item.h || img.naturalHeight;
-  } catch (e) { /* show whatever the browser can */ }
-  if (request !== viewerRequest || viewerClosing) return;
-  lightboxImg.style.backgroundImage = '';
+  viewer.at = at;
+  viewerWanted = null;
+  // The page behind follows along, so closing returns to the right picture.
+  viewer.step(at);
+  lift(viewer.element(at));
+  const far = by * window.innerWidth;
+  const timing = {duration: calm.matches ? 0 : pulled ? 560 : 780, easing: pulled ? 'cubic-bezier(.2,.75,.25,1)' : FILM, fill: 'both'};
+  const text = describeLightbox(far, timing);
+  lightboxImg.getAnimations().forEach(a => a.cancel());
+  lightboxImg.style.translate = lightboxImg.style.backgroundImage = '';
   lightboxImg.src = item.small || item.src;
-  fitLightbox();
-  lightboxImg.style.opacity = '';
-  const arrive = lightboxImg.animate([{opacity: 0, transform: `translateX(${by * 26}px)`}, {opacity: 1, transform: 'none'}], {duration: 380 * quick, easing: LIFT_EASE});
-  sharpen(item, request, arrive.finished.catch(() => {}));
-  preloadNext();
+  viewerMotion = [
+    ghost.animate([{transform: 'none'}, {transform: `translateX(${-far - pulled}px)`}], timing),
+    lightboxImg.animate([{transform: `translateX(${far + pulled}px)`}, {transform: 'none'}], timing),
+    ...text
+  ];
+  Promise.allSettled(viewerMotion.map(a => a.finished)).then(() => {
+    if (request !== viewerRequest) return;
+    const next = viewerWanted;
+    endPass();
+    if (next !== null) stepLightbox(next - viewer.at);
+    else { sharpen(item, request); preloadNext(); }
+  });
+}
+function endPass() {
+  viewerMotion.forEach(a => a.cancel());
+  viewerMotion = [];
+  viewerWanted = null;
+  lightbox.querySelectorAll('.lightbox-ghost, #lightbox-text .is-leaving').forEach(el => el.remove());
 }
 
 function closeLightbox() {
@@ -1434,8 +1652,7 @@ function closeLightbox() {
   if (viewer.settle) viewer.settle();
   const el = viewer.element(viewer.at), from = lightboxImg.getBoundingClientRect();
   if (el) el.scrollIntoView({block: 'nearest', behavior: 'instant'});   // the page may have been turned or left behind
-  lightboxStage.querySelectorAll('.lightbox-ghost').forEach(g => g.remove());
-  const home = el && lightboxImg.style.opacity !== '0' ? pictureRect(el) : null;
+  const home = el ? pictureRect(el) : null;
   [lightboxNote, lightboxCorner].forEach(part => fade(part, 0, 160));
   const last = fade(lightboxBg, 0, 420);
   const move = home && home.width ? fly(from, home, 460) : fade(lightboxImg, 0, 260);
@@ -1448,9 +1665,9 @@ lightbox.addEventListener('close', () => {
   viewerClosing = false;
   ++viewerRequest;
   lift(null);
-  [lightboxImg, lightboxBg, lightboxNote, lightboxCorner, lightboxText].forEach(el => el.getAnimations().forEach(a => a.cancel()));
-  lightboxStage.querySelectorAll('.lightbox-ghost').forEach(g => g.remove());
-  lightboxImg.style.opacity = '';
+  endPass();
+  [lightboxImg, lightboxBg, lightboxNote, lightboxCorner].forEach(el => el.getAnimations().forEach(a => a.cancel()));
+  lightboxImg.style.translate = '';
   if (closed) closed.closed(closed.at);
 });
 
@@ -1471,18 +1688,15 @@ function openPhoto(i) {
 function openProjectPicture() {
   if (!demoImage.naturalWidth) return;
   stopGalleryAuto();
+  galleryWanted = null;
   const at = galleryImages.map((src, i) => i).filter(i => !isClip(galleryImages[i]));   // clips stay on the page
   openLightbox({
     at: at.indexOf(galleryIndex),
     items: at.map(i => ({src: galleryImages[i], order: `${i + 1} / ${galleryImages.length}`, text: galleryCaptions[i] || ''})),
     element: () => demoImage,
-    step: n => showGalleryFrame(at[n]),
+    step: n => showGalleryFrame(at[n], true),
+    settle: () => { if (galleryMotion.length) finishGallery(); },
     closed: () => {
-      // The page's own cross-fade may still be running: show the picture at once.
-      demoImage.style.transition = 'none';
-      demoImage.style.opacity = '1';
-      demoImage.offsetWidth;
-      demoImage.style.transition = '';
       demoEnlarge.focus({preventScroll: true});
       startGalleryAuto();
     }
@@ -1506,19 +1720,45 @@ lightbox.addEventListener('click', e => {
   closeLightbox();
 });
 window.addEventListener('resize', fitLightbox);
-// Touch: swipe sideways for the next picture, down to close. Pinch still zooms.
-let viewerTouch = null;
+// Touch: the picture follows the finger. Let go, and it passes on to the next
+// one, goes back to the page (downwards) or springs back. Pinch still zooms.
+let pull = null;
 function pinched() { return (window.visualViewport?.scale || 1) > 1.05; }
 lightbox.addEventListener('touchstart', e => {
-  viewerTouch = e.touches.length === 1 && !pinched() ? {x: e.touches[0].clientX, y: e.touches[0].clientY} : null;
+  if (pull) springBack();
+  pull = e.touches.length === 1 && !pinched() && !viewerClosing
+    ? {x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0, dy: 0, way: '', from: parseFloat(lightboxImg.style.translate) || 0, busy: viewerMotion.length > 0} : null;
 }, {passive: true});
+function follow(touch) {
+  pull.dx = touch.clientX - pull.x;
+  pull.dy = touch.clientY - pull.y;
+  if (!pull.way && Math.hypot(pull.dx, pull.dy) > 8) pull.way = Math.abs(pull.dx) > Math.abs(pull.dy) ? 'x' : 'y';
+  if (pull.busy) return;                                   // others still pass: this swipe waits its turn
+  if (pull.way === 'x' && viewer.items.length > 1) lightboxImg.style.translate = `${pull.from + pull.dx}px 0`;
+  if (pull.way === 'y') {
+    const down = Math.max(0, pull.dy);
+    lightboxImg.style.translate = `0 ${down}px`;
+    fade(lightboxBg, 1 - Math.min(.55, down / 600), 0);
+  }
+}
+lightbox.addEventListener('touchmove', e => { if (pull) follow(e.touches[0]); }, {passive: true});
 lightbox.addEventListener('touchend', e => {
-  if (!viewerTouch) return;
-  const dx = e.changedTouches[0].clientX - viewerTouch.x, dy = e.changedTouches[0].clientY - viewerTouch.y;
-  viewerTouch = null;
-  if (Math.abs(dx) > 45 && Math.abs(dx) > 1.4 * Math.abs(dy)) stepLightbox(dx < 0 ? 1 : -1);
-  else if (dy > 80 && dy > 1.4 * Math.abs(dx)) closeLightbox();
+  if (!pull) return;
+  follow(e.changedTouches[0]);
+  const {dx, dy, way, from, busy} = pull;
+  if (way === 'x' && Math.abs(dx) > 45 && viewer.items.length > 1) { pull = null; stepLightbox(dx < 0 ? 1 : -1, busy ? 0 : from + dx); }
+  else if (way === 'y' && dy > 80) { pull = null; closeLightbox(); }
+  else springBack();
 }, {passive: true});
+lightbox.addEventListener('touchcancel', () => { if (pull) springBack(); }, {passive: true});
+function springBack() {
+  const from = lightboxImg.style.translate;
+  if (pull?.way === 'y') fade(lightboxBg, 1, 240);
+  pull = null;
+  if (!from) return;
+  lightboxImg.style.translate = '';
+  lightboxImg.animate([{translate: from}, {translate: '0 0'}], {duration: calm.matches ? 0 : 320, easing: 'cubic-bezier(.2,.8,.25,1)'});
+}
 
 document.addEventListener('keydown', e => {
   if (e.altKey || e.ctrlKey || e.metaKey) return;          // leave the browser's own shortcuts alone
@@ -1541,11 +1781,11 @@ closeBtn.addEventListener('click', () => {
   activeBlob = null;
   const { bgColor } = lastFlight;
 
-  panel.classList.remove('active');
-  panel.style.color = '';
+  if (panel.classList.contains('active')) leavePage(panel, sectionParts());
 
-  setTimeout(() => animateTideOut(bgColor, 800, null), 180);
-  setTimeout(() => returnBlob(blob), 820);
+  // The page sinks, the tide opens behind it, and the shape follows from above.
+  setTimeout(() => animateTideOut(bgColor, 800, null), 450);
+  setTimeout(() => returnBlob(blob), 590);
 });
 
 closeBtn.addEventListener('mouseenter', () => {
@@ -1615,6 +1855,7 @@ function resetCrawl() {
 navAbout.addEventListener('click', e => {
   e.preventDefault();
   setHomeAvailable(false);
+  document.body.classList.add('at-about');       // the home page moves aside as this one comes in
   aboutPanel.classList.add('active');
   crawlOpen = !aboutPanel.classList.contains('reading-mode');
 
@@ -1625,6 +1866,7 @@ navAbout.addEventListener('click', e => {
 
 aboutBack.addEventListener('click', () => {
   crawlOpen = false;
+  document.body.classList.remove('at-about');
   aboutPanel.classList.remove('active');
   setHomeAvailable(true);
 });
@@ -1695,6 +1937,7 @@ const contactPanel = document.getElementById('contact-panel');
 const contactBack = document.getElementById('contact-back');
 const navContact = document.getElementById('nav-contact');
 
+const contactParts = [...contactPanel.querySelector('.contact-content').children];
 const CONTACT_BG = 'rgb(34, 24, 18)';
 let contactOpen = false;
 
@@ -1707,19 +1950,20 @@ navContact.addEventListener('click', e => {
 
   animateTideIn(CONTACT_BG, 950, () => {
     contactPanel.classList.add('active');
+    rise(contactParts);
   });
 });
 
 contactBack.addEventListener('click', () => {
   if (!contactPanel.classList.contains('active')) return;
-  contactPanel.classList.remove('active');
+  leavePage(contactPanel, contactParts);
 
   setTimeout(() => {
     animateTideOut(CONTACT_BG, 820, () => {
       contactOpen = false;
       setHomeAvailable(true);
     });
-  }, 160);
+  }, 450);
 });
 
 contactBack.addEventListener('mouseenter', () => {
@@ -1989,7 +2233,8 @@ async function driveTo(target) {
     }
   }
   // Also rewrites old-style #slug links to the #/section/slug form.
-  if (location.hash !== (uiRoute ? '#/' + uiRoute : '')) history.replaceState(history.state, '', urlFor(uiRoute));
+  // (Not when another step has been taken meanwhile: that one comes next.)
+  if (!syncing?.again && location.hash !== (uiRoute ? '#/' + uiRoute : '')) history.replaceState(history.state, '', urlFor(uiRoute));
 }
 
 // Opening the site at an address: let the home scene appear, then go there.

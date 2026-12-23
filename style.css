@@ -10,6 +10,7 @@
   --ink:      #050400;
   --cream:    #fffbf0;
   --accent:   #be002f;
+  --film:     cubic-bezier(.62,.02,.16,1);   /* one page taking the place of another; FILM in script.js */
 }
 
 html, body {
@@ -239,6 +240,7 @@ nav a:hover { opacity: .85; }
   pointer-events: all;
   opacity: 1;
 }
+.panel.is-leaving { opacity: 1; }      /* its parts are sinking out of sight */
 
 #color-flood {
   position: fixed;
@@ -264,6 +266,7 @@ nav a:hover { opacity: .85; }
   z-index: 2;
 }
 .panel.active .panel-strip { transform: scaleX(1); }
+.panel.is-leaving .panel-strip { transition: transform .5s var(--film); }
 
 .close-btn {
   position: fixed;
@@ -297,7 +300,9 @@ nav a:hover { opacity: .85; }
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: rgba(255,251,240,.12) transparent;
+  transition: translate .9s var(--film);
 }
+.panel.is-behind .panel-content { translate: -100vw 0; }      /* pushed on by the project that follows it */
 
 .panel-header {
   display: flex;
@@ -313,19 +318,11 @@ nav a:hover { opacity: .85; }
   font-weight: 300;
   letter-spacing: -.025em;
   line-height: .9;
-  opacity: 0;
-  transform: translateY(38px);
-  transition: opacity .72s .52s ease, transform .72s .52s ease;
 }
-.panel.active .panel-title { opacity: 1; transform: translateY(0); }
 
 .panel-meta {
   text-align: right;
-  opacity: 0;
-  transform: translateY(18px);
-  transition: opacity .6s .68s ease, transform .6s .68s ease;
 }
-.panel.active .panel-meta { opacity: 1; transform: translateY(0); }
 .panel-meta-count {
   font-size: 14px;
   letter-spacing: .28em;
@@ -345,11 +342,7 @@ nav a:hover { opacity: .85; }
   grid-template-columns: repeat(3, 1fr);
   gap: 20px;
   margin-top: 44px;
-  opacity: 0;
-  transform: translateY(22px);
-  transition: opacity .68s .72s ease, transform .68s .72s ease;
 }
-.panel.active .works-grid { opacity: 1; transform: translateY(0); }
 
 .work-card {
   position: relative;
@@ -412,7 +405,7 @@ nav a:hover { opacity: .85; }
   z-index: 600;
   background: #050400;
   transform: translateX(100%);
-  transition: transform .68s cubic-bezier(.76,0,.24,1);
+  transition: transform .9s var(--film);
   overflow: hidden;
   pointer-events: none;
 }
@@ -433,14 +426,12 @@ nav a:hover { opacity: .85; }
   cursor: none;
   z-index: 10;
   padding: 8px;
-  opacity: 0;
+  opacity: .38;
   pointer-events: none;
   transition: opacity .35s;
 }
 .proj-panel.active .proj-back {
-  opacity: .38;
   pointer-events: all;
-  transition: opacity .4s .55s ease;
 }
 .proj-back:hover { opacity: .9 !important; }
 
@@ -450,14 +441,11 @@ nav a:hover { opacity: .85; }
   height: 100%;
   padding: 88px 64px 48px 96px;
   gap: 40px;
-  opacity: 0;
-  transform: translateY(18px);
-  transition: opacity .55s .35s ease, transform .55s .35s ease;
 }
-.proj-panel.active .proj-layout {
-  opacity: 1;
-  transform: translateY(0);
-}
+/* The picture and then the text come in a little behind the page itself. */
+.proj-play-col { translate: 9vw 0; transition: translate 1.1s var(--film); }
+.proj-info-col { translate: 22vw 0; transition: translate 1.25s var(--film); }
+.proj-panel.active .proj-play-col, .proj-panel.active .proj-info-col { translate: none; }
 
 .proj-play-col {
   display: flex;
@@ -661,9 +649,17 @@ nav a:hover { opacity: .85; }
   object-fit: contain;
   display: none;
   z-index: 2;
-  transition: opacity .5s ease;
 }
 .demo-image.active { display: block; }
+
+/* The picture on its way out, while the next one follows it in */
+.gallery-leaving { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.has-gallery .game-frame-placeholder { background: none; }
+/* So does the line of text under it (also in the full-screen viewer) */
+.proj-controls-hint { position: relative; overflow: hidden; min-height: 1.6em; }
+#lightbox-text { position: relative; }
+.proj-controls-hint > span, #lightbox-text > span { display: block; }
+.proj-controls-hint > .is-leaving, #lightbox-text > .is-leaving { position: absolute; top: 0; left: 0; right: 0; }
 
 /* Dot indicators */
 .gallery-dots {
@@ -698,6 +694,7 @@ nav a:hover { opacity: .85; }
   z-index: 10;
   pointer-events: none;
 }
+.gallery-nav[hidden] { display: none; }
 .gal-prev, .gal-next {
   pointer-events: all;
   background: rgba(5,4,0,.45);
@@ -802,13 +799,6 @@ nav a:hover { opacity: .85; }
   height: 100%;
   padding: 88px 96px 48px;
   gap: 52px;
-  opacity: 0;
-  transform: translateY(14px);
-  transition: opacity .55s .35s ease, transform .55s .35s ease;
-}
-.photo-panel.active .photo-viewer {
-  opacity: 1;
-  transform: translateY(0);
 }
 
 /* Main image area */
@@ -880,7 +870,7 @@ nav a:hover { opacity: .85; }
   z-index: 700;
   background: #020200;
   transform: translateX(-100%);
-  transition: transform .68s cubic-bezier(.76,0,.24,1);
+  transition: transform .9s var(--film);
   pointer-events: none;
   overflow: hidden;
 }
@@ -888,6 +878,9 @@ nav a:hover { opacity: .85; }
   transform: translateX(0);
   pointer-events: all;
 }
+/* The home page moves aside as About comes in, and back again. */
+header, .scene, .hint { transition: translate .9s var(--film); }
+.at-about header, .at-about .scene, .at-about .hint { translate: 100vw 0; }
 
 .about-back {
   position: absolute;
@@ -901,14 +894,12 @@ nav a:hover { opacity: .85; }
   cursor: none;
   z-index: 20;
   padding: 8px;
-  opacity: 0;
+  opacity: .35;
   pointer-events: none;
   transition: opacity .35s;
 }
 .about-panel.active .about-back {
-  opacity: .35;
   pointer-events: all;
-  transition: opacity .4s .85s ease;
 }
 .about-back:hover { opacity: .9 !important; }
 
@@ -1021,6 +1012,7 @@ nav a:hover { opacity: .85; }
   pointer-events: all;
   opacity: 1;
 }
+.contact-panel.is-leaving { opacity: 1; }
 
 .contact-bg {
   position: absolute;
@@ -1077,14 +1069,6 @@ nav a:hover { opacity: .85; }
   color: var(--cream);
   opacity: .34;
   margin-bottom: 26px;
-  transform: translateY(24px);
-  opacity: 0;
-  transition: opacity .65s .45s ease, transform .65s .45s ease;
-}
-
-.contact-panel.active .contact-label {
-  opacity: .34;
-  transform: translateY(0);
 }
 
 .contact-line {
@@ -1093,26 +1077,16 @@ nav a:hover { opacity: .85; }
   line-height: .92;
   letter-spacing: -.04em;
   font-weight: 300;
-  transform: translateY(34px);
-  opacity: 0;
-  transition: opacity .8s ease, transform .8s ease;
+  transition: opacity .35s;
   word-break: break-word;
 }
 
 .contact-email {
   font-size: clamp(54px, 8.8vw, 150px);
-  transition-delay: .56s;
 }
 
 .contact-phone {
   font-size: clamp(48px, 7.6vw, 132px);
-  opacity: .82;
-  transition-delay: .7s;
-}
-
-.contact-panel.active .contact-line {
-  opacity: 1;
-  transform: translateY(0);
 }
 
 .contact-line:hover {
@@ -1125,14 +1099,7 @@ nav a:hover { opacity: .85; }
   letter-spacing: .16em;
   text-transform: uppercase;
   color: var(--cream);
-  opacity: 0;
-  transform: translateY(20px);
-  transition: opacity .65s .88s ease, transform .65s .88s ease;
-}
-
-.contact-panel.active .contact-note {
   opacity: .3;
-  transform: translateY(0);
 }
 /* About reading view and project credits */
 .about-mode { position:absolute; right:5vw; top:32px; z-index:30; background:none; color:var(--warm); border:1px solid currentColor; padding:10px 14px; cursor:pointer; font:inherit; }
@@ -1161,12 +1128,13 @@ nav a:hover { opacity: .85; }
 .immersive-project #project-details-toggle {display:block;}
 .immersive-project .proj-layout {grid-template-columns:minmax(0,1fr);padding:70px 3vw 20px;gap:0;}
 .immersive-project .proj-play-col {min-height:0;}
-.immersive-project .proj-info-col {display:none;}
-.immersive-project.details-open .proj-info-col {display:block;position:absolute;right:3vw;top:75px;bottom:35px;width:min(460px,88vw);padding:32px;background:#15130f;z-index:12;box-shadow:0 8px 40px #0009;}
+.proj-panel.immersive-project .proj-info-col {display:block;position:absolute;right:3vw;top:75px;bottom:35px;width:min(460px,88vw);padding:32px;background:#15130f;z-index:12;box-shadow:0 8px 40px #0009;translate:calc(100% + 3vw) 0;visibility:hidden;transition:none;}
+.proj-panel.immersive-project.active .proj-info-col {transition:translate .7s var(--film),visibility .7s;}
+.proj-panel.immersive-project.details-open .proj-info-col {translate:none;visibility:visible;}
 .map-project .proj-play-wrap {flex:0 0 auto;width:100%;margin:auto 0;}
 .map-project .demo-image {position:relative;inset:auto;width:auto;max-width:100%;height:auto;margin:0 auto;object-fit:contain;}
 @media(max-width:800px) {
- .map-project .proj-layout {display:flex;flex-direction:column;overflow:auto;padding:80px 22px 30px;gap:24px;}
+ .map-project .proj-layout {display:flex;flex-direction:column;overflow:hidden auto;padding:80px 22px 30px;gap:24px;}
  .map-project .proj-play-col {flex:none;}
  .map-project .proj-info-col {overflow:visible;}
  .project-actions {gap:14px;}
@@ -1204,7 +1172,7 @@ nav a:hover { opacity: .85; }
  .photo-back {left:22px;}
 }
 @media(prefers-reduced-motion:reduce) {
- .photo-panel,.photo-viewer,.photo-back,.photo-instagram span,.photo-instagram:after {transition:none!important;}
+ .photo-panel,.photo-back,.photo-instagram span,.photo-instagram:after {transition:none!important;}
 }
 
 /* Restore the same lateral panel transition as the other detail sections. */
@@ -1215,39 +1183,9 @@ nav a:hover { opacity: .85; }
 .blob .blob-shape {transition:scale .14s cubic-bezier(.3,.7,.4,1),filter .14s ease;-webkit-tap-highlight-color:transparent;}
 .blob.is-pressed:not(.flying-js) .blob-shape {scale:1.08 .9;filter:brightness(1.1);}
 .blob {-webkit-tap-highlight-color:transparent;touch-action:manipulation;}
-.photo-panel.from-home {transform:none;opacity:0;visibility:hidden;transition:opacity .38s ease,visibility .38s;}
-.photo-panel.from-home.active {transform:none;opacity:1;visibility:visible;}
-@media(prefers-reduced-motion:reduce) {.blob .blob-shape,.photo-panel.from-home {transition:none!important;}}
-
-/* Separate entrances give the media and its description a clear reading order. */
-@keyframes content-from-left {
- from {opacity:0;transform:translate3d(-70px,0,0);}
- to {opacity:1;transform:translate3d(0,0,0);}
-}
-@keyframes content-from-right {
- from {opacity:0;transform:translate3d(55px,0,0);}
- to {opacity:1;transform:translate3d(0,0,0);}
-}
-.photo-viewer,.photo-panel.active .photo-viewer,
-.proj-layout,.proj-panel.active .proj-layout {
- opacity:1;transform:none;transition:none;
-}
-.photo-panel.active .photo-main-wrap,
-.proj-panel.active .proj-play-col {
- animation:content-from-left .9s .15s cubic-bezier(.22,.75,.22,1) both;
-}
-.photo-panel.active .photo-meta-col,
-.proj-panel.active .proj-info-col {
- animation:content-from-right .9s .3s cubic-bezier(.22,.75,.22,1) both;
-}
-@media(max-width:800px) {
- @keyframes content-from-left {from {opacity:0;transform:translate3d(-25px,0,0);}to {opacity:1;transform:none;}}
- @keyframes content-from-right {from {opacity:0;transform:translate3d(25px,0,0);}to {opacity:1;transform:none;}}
-}
-@media(prefers-reduced-motion:reduce) {
- .photo-panel.active .photo-main-wrap,.photo-panel.active .photo-meta-col,
- .proj-panel.active .proj-play-col,.proj-panel.active .proj-info-col {animation:none;}
-}
+.photo-panel.from-home {transform:none;visibility:hidden;transition:none;background:none;}      /* it stands on the tide, which has its colour */
+.photo-panel.from-home.active,.photo-panel.from-home.is-leaving {visibility:visible;}
+@media(prefers-reduced-motion:reduce) {.blob .blob-shape {transition:none!important;}}
 
 /* Match the category close control on the right. */
 .photo-back {left:auto;right:96px;top:42px;}
@@ -1306,19 +1244,8 @@ nav a:hover { opacity: .85; }
 .weather-project .demo-image {
   position:absolute;inset:0;width:100%;height:100%;object-fit:contain;
 }
-.weather-project .proj-controls-hint {max-width:900px;margin:0 auto;line-height:1.6;text-align:center;}
-/* Give the green lift, dark reveal and content entrance room to breathe. */
-.photo-panel.from-home {transition:opacity .65s ease,visibility .65s;}
-.photo-panel.active .photo-main-wrap {
-  animation-duration:1.15s;animation-delay:.25s;
-}
-.photo-panel.active .photo-meta-col {
-  animation-duration:1.15s;animation-delay:.42s;
-}
-@media(prefers-reduced-motion:reduce) {
-  .photo-panel.from-home {transition:none!important;}
-  .photo-panel.active .photo-main-wrap,.photo-panel.active .photo-meta-col {animation:none;}
-}
+.weather-project .proj-controls-hint {line-height:1.6;text-align:center;}
+.weather-project .proj-controls-hint > span {max-width:900px;margin:0 auto;}
 
 /* Weather media: native video controls and a clockwise landscape photo. */
 .demo-video {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;z-index:3;background:#0b0c0b;cursor:auto;}
@@ -1399,12 +1326,12 @@ nav a:hover { opacity: .85; }
 @media (max-width: 850px) {
   .proj-panel { display: flex; flex-direction: column; }
   .project-actions { position: relative; inset: auto; flex: none; margin: 12px var(--gutter) 0 calc(var(--gutter) + 90px); min-height: 44px; justify-content: flex-end; flex-wrap: wrap; gap: 0 14px; }
-  .proj-panel .proj-layout { position: relative; display: flex; flex: 1; min-height: 0; flex-direction: column; overflow: auto; padding: 16px var(--gutter) 32px; }
+  .proj-panel .proj-layout { position: relative; display: flex; flex: 1; min-height: 0; flex-direction: column; overflow: hidden auto; padding: 16px var(--gutter) 32px; }
   .proj-play-col { flex: none; }
   .proj-panel:not(.map-project):not(.immersive-project) .proj-play-wrap { flex: none; height: clamp(180px, 47dvh, 550px); }
   .proj-panel .proj-info-col { overflow: visible; }
   .immersive-project .proj-play-col { flex: 1; }
-  .immersive-project.details-open .proj-info-col { top: 8px; bottom: 8px; overflow-y: auto; }
+  .proj-panel.immersive-project .proj-info-col { top: 8px; bottom: 8px; overflow-y: auto; }
 }
 @media (max-width: 850px) and (orientation: portrait) {
   .blob-shape svg { width: min(33vw, 20dvh); }
@@ -1460,7 +1387,7 @@ nav a:hover { opacity: .85; }
 .work-card-summary { font-size: 16px; }
 @media (max-width: 600px) { .proj-desc { font-size: 18px; } }
 
-/* Works fade in gently as they scroll into view.
+/* Works catch up with the page as they scroll into view.
    Pure CSS scroll-driven animation: runs off the main thread; browsers
    without support (or with reduced motion on) simply show the cards. */
 @supports (animation-timeline: view()) {
@@ -1471,8 +1398,8 @@ nav a:hover { opacity: .85; }
       animation-range: entry 0% entry 70%;
     }
     @keyframes work-card-in {
-      from { opacity: 0; transform: translateY(28px) scale(.985); }
-      to   { opacity: 1; transform: none; }
+      from { transform: translateY(40px); }
+      to   { transform: none; }
     }
   }
 }
@@ -1514,7 +1441,7 @@ nav a:hover { opacity: .85; }
    in script.js. The mosaic takes the largest size its frame allows. */
 .photo-panel { overflow: clip; }      /* photos wait outside the screen: nothing may scroll to them */
 .photo-main-wrap { container-type: size; }
-.photo-panel.active .photo-main-wrap { animation: none; overflow: visible; }    /* the photos slide in by themselves, from the edge of the screen */
+.photo-panel .photo-main-wrap { overflow: visible; }      /* the photos come and go over the edge of the screen */
 .photo-mosaic.is-leaving { position: absolute; aspect-ratio: auto; pointer-events: none; }
 .photo-mosaic {
   position: relative; flex: none;
@@ -1613,4 +1540,10 @@ nav a:hover { opacity: .85; }
   .lightbox-stage { margin-top: 12px; }
   .lightbox-note { padding: 4px 0 10px; }
   #lightbox-text { font-size: 14px; line-height: 1.35; }
+}
+
+/* Reduced motion: pages change without travelling. */
+@media (prefers-reduced-motion: reduce) {
+  .panel-content, .panel-strip, .proj-panel, .proj-panel .proj-play-col, .proj-panel .proj-info-col,
+  .about-panel, header, .scene, .hint { transition: none !important; }
 }
