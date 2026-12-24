@@ -461,7 +461,209 @@ function idleMorph(ts) {
     if(BD[blob.id]) blob.querySelector('path').setAttribute('d',smoothPath(idleBlobPoints(blob.id,ts/1000)));
   });
   requestAnimationFrame(idleMorph);
+  drawSpotlights(ts/1000);
 }
+
+// ── Four spotlights ──────────────────────────────────────────
+// Each shape floats in a light of its own, and the light sways a little with it.
+// They take turns being the brightest, as in a band where everyone gets a solo;
+// the one under the pointer comes up at once and the others go down. When a shape
+// leaves, its light looks up after it, closes and goes out; when the shape comes
+// back, the light goes up to meet it and comes down with it. Without WebGL the
+// shapes are simply all lit.
+const SPOTLIGHTS = `#version 300 es
+precision highp float;
+uniform vec2 size;          // the canvas, in its own pixels
+uniform float ratio;        // how many of them make one of the page's
+uniform bool over;          // the dark on the shapes, or the lights on the wall behind them
+uniform vec3 pool[4];       // each light: its middle and its radius,
+uniform vec3 wall[4];       // the colour of the wall in it,
+uniform vec2 fall[4];       // how a shadow falls in it,
+uniform float level[4];     // and how bright it is
+uniform vec2 spot[4];       // each shape: its middle,
+uniform float edge[96];     // its outline, 24 radii, clockwise from the top,
+uniform float keep[4];      // how much of its colour is left in the dark,
+uniform float shade[4];     // and how dark its shadow is
+uniform float reach;        // the longest of the radii
+out vec4 paint;
+
+// How far a place is outside of a shape
+float away(int i, vec2 p) {
+  vec2 to = p - spot[i];
+  float d = length(to);
+  if (d > reach + 4.) return d - reach;
+  float a = fract(atan(to.y, to.x) / 6.2831853 + .25) * 24.; int k = int(a); float f = a - float(k); i *= 24;
+  float p0 = edge[i + (k + 23) % 24], p1 = edge[i + k % 24], p2 = edge[i + (k + 1) % 24], p3 = edge[i + (k + 2) % 24];
+  return d - p1 - .5 * f * (p2 - p0 + f * (2. * p0 - 5. * p1 + 4. * p2 - p3 + f * (3. * (p1 - p2) + p3 - p0)));
+}
+void main() {
+  vec2 p = vec2(gl_FragCoord.x, size.y - gl_FragCoord.y) / ratio;
+  float thin = .7 / ratio, most = 0.;
+  vec3 light = vec3(0);
+  for (int i = 0; i < 4; i++) {
+    float lit = smoothstep(thin, -thin, length(p - pool[i].xy) - pool[i].z) * level[i];
+    if (lit > 0. && !over) for (int j = 0; j < 4; j++) lit *= 1. - shade[j] * smoothstep(thin, -thin, away(j, p - fall[i]));
+    light += wall[i] * lit;                      // where two lights meet, it is brighter
+    most = max(most, lit);
+  }
+  if (!over) { paint = vec4(light, most); return; }
+  float shape = 4., left = 1.;
+  for (int i = 0; i < 4; i++) { float d = away(i, p); if (d < 2.) left = keep[i]; shape = min(shape, d); }
+  paint = vec4(0., 0., 0., (1. - mix(left, 1., most)) * smoothstep(2., 1.2, shape));
+}`;
+const drawSpotlights = (() => {
+  const layers = ['spot-light', 'spot-dark'].map((id, over) => {
+    const canvas = document.getElementById(id), gl = canvas.getContext('webgl2', {antialias: false});
+    if (!gl) return null;
+    const program = gl.createProgram();
+    for (const [type, code] of [[gl.VERTEX_SHADER, `#version 300 es
+void main() { gl_Position = vec4(vec2(gl_VertexID % 2, gl_VertexID / 2) * 4. - 1., 0., 1.); }`], [gl.FRAGMENT_SHADER, SPOTLIGHTS]]) {
+      const shader = gl.createShader(type);
+      gl.shaderSource(shader, code);
+      gl.compileShader(shader);
+      gl.attachShader(program, shader);
+    }
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
+    gl.useProgram(program);
+    const at = {};
+    for (const name of ['size', 'ratio', 'over', 'pool', 'wall', 'fall', 'level', 'spot', 'edge', 'keep', 'shade', 'reach']) at[name] = gl.getUniformLocation(program, name);
+    gl.uniform1i(at.over, over);
+    return {canvas, gl, at};
+  });
+  if (!layers.every(Boolean)) return () => {};
+
+  // `wall`: the colour of the light on the wall. `keep`: what is left of the shape without it.
+  const LOOK = {
+    'blob-photography': {wall: [30, 38, 21], keep: .44},
+    'blob-design':      {wall: [18, 38, 34], keep: .46},
+    'blob-other':       {wall: [47, 18, 12], keep: .62},
+    'blob-game':        {wall: [48, 37, 14], keep: .47}
+  };
+  const ORDER = [1, 2, 3, 2, 1, 0], hovers = window.matchMedia('(hover: hover)');      // Interaction & Design has the first solo
+  const scene = document.querySelector('.scene'), names = document.createElement('div');
+  names.className = 'names';                                   // above the dark, so that they can always be read
+  scene.append(names);
+  // How far a light is open, by the seconds since its shape left or began to come back
+  const LEAVES = [[0, 1], [.12, 1.05], [.56, .2]], COMES = [[.1, .2], [.52, 1.06], [1, 1]];
+  const upTo = (v, from, to) => Math.min(1, Math.max(0, (v - from) / (to - from))), smooth = u => u * u * (3 - 2 * u);
+  const along = (course, t) => {
+    const k = course.findIndex(([at]) => at > t);
+    if (k < 1) return course.at(k)[1];                         // before the first point, or past the last one
+    const [[from, a], [to, b]] = course.slice(k - 1, k + 1);
+    return a + (b - a) * smooth(upTo(t, from, to));
+  };
+  const shapes = [...document.querySelectorAll('.blob')].map((blob, i) => {
+    const s = {i, blob, svg: blob.querySelector('svg'), path: blob.querySelector('path'), name: blob.querySelector('.blob-inner'), ...LOOK[blob.id], level: .62, sway: [0, 0], lift: 0, swell: 0, shade: 1, alone: 0};
+    s.left = s.keep;
+    s.course = COMES;                                          // at first they open one after the other
+    s.from = 1 + [0, .22, .33, .55][i];
+    s.open = .2;
+    names.append(s.name);
+    return s;
+  });
+  let last = 0, turn = 0, since = 2.4;
+
+  // The light hangs where the shape would be without its floating
+  function hang(s, box) {
+    const {left, top, width, height} = s.svg.getBoundingClientRect(), view = s.svg.viewBox.baseVal, bd = BD[s.blob.id], floating = getComputedStyle(s.blob).transform;
+    const {m41, m42} = new DOMMatrix(floating === 'none' ? undefined : floating);
+    s.scale = parseFloat(getComputedStyle(s.svg).width) / view.width;
+    const x = left + width / 2 - m41 - box.left + (bd.cx - view.width / 2) * s.scale, y = top + height / 2 - m42 - box.top + (bd.cy - view.height / 2) * s.scale;
+    const fromX = box.width / 2 + (x - box.width / 2) * .45, fromY = -.32 * box.height, far = Math.hypot(x - fromX, y - fromY);
+    s.home = [x, y, bd.r * s.scale];
+    s.fall = [(x - fromX) / far, (y - fromY) / far].map(v => v * bd.r * s.scale * .15);
+  }
+
+  // The outline of a shape as it is now: 24 radii around its middle
+  function measure(s, box) {
+    const {left, top, width, height} = s.svg.getBoundingClientRect(), view = s.svg.viewBox.baseVal, {scale} = s;
+    // The path is a start and some curves: eight points on each
+    const q = s.path.getAttribute('d').match(/-?[\d.]+/g).map(Number), line = [];
+    for (let k = 0; k < q.length - 2; k += 6) for (let u = 0; u < 1; u += .125) {
+      const v = 1 - u, on = j => v * v * (v * q[k + j] + 3 * u * q[k + j + 2]) + u * u * (3 * v * q[k + j + 4] + u * q[k + j + 6]);
+      line.push([on(0), on(1)]);
+    }
+    const middle = [0, 1].map(k => line.reduce((sum, on) => sum + on[k], 0) / line.length);
+    const round = line.map(([x, y]) => [x - middle[0], y - middle[1]])
+      .map(([x, y]) => [(Math.atan2(y, x) / Math.PI / 2 + 1.25) % 1, Math.hypot(x, y) * scale]).sort((a, b) => a[0] - b[0]);
+    s.radii = Array.from({length: 24}, (_, i) => {
+      const k = round.findIndex(([turned]) => turned >= i / 24), [b, far] = round[Math.max(0, k)], [a, near] = round.at(k > 0 ? k - 1 : -1);
+      const from = k > 0 ? a : a - 1, here = k < 0 ? i / 24 - 1 : i / 24;             // past the last point, on to the first
+      return near + (far - near) * (here - from) / (b - from || 1);
+    });
+    s.middle = [left + width / 2 - box.left + (middle[0] - view.width / 2) * scale, top + height / 2 - box.top + (middle[1] - view.height / 2) * scale];
+  }
+
+  return seconds => {
+    const step = Math.min(.1, seconds - last), box = scene.getBoundingClientRect();
+    last = seconds;
+    if (floodCanvas.style.backgroundColor || box.right <= 0 || box.left >= innerWidth) return;      // another page covers it
+    const dpr = Math.min(2, devicePixelRatio), W = Math.round(box.width * dpr), H = Math.round(box.height * dpr);
+    if (layers[0].canvas.width !== W || layers[0].canvas.height !== H) {
+      for (const {canvas, gl} of layers) {
+        canvas.width = W;
+        canvas.height = H;
+        gl.viewport(0, 0, W, H);
+      }
+      shapes.forEach(s => hang(s, box));
+    }
+    const ease = (from, to, rate) => from + (to - from) * (1 - Math.exp(-step * rate));
+
+    // Whose light is the brightest?
+    const flying = shapes.find(({blob}) => blob.classList.contains('flying-js'));
+    const chosen = !flying && hovers.matches && shapes.find(({blob}) => blob.matches(':hover'));
+    if (flying) {
+      flying.course = lastFlight.back ? COMES : LEAVES;
+      flying.from = (lastFlight.back || lastFlight.left) / 1000;
+    }
+    if (flying || chosen) { turn = ORDER.indexOf((flying || chosen).i); since = seconds; }
+    else if (!calm.matches && seconds - since > 4.4) { turn = (turn + 1) % ORDER.length; since = seconds; }
+    const first = flying || chosen || shapes[ORDER[turn]];
+    for (const s of shapes) {
+      measure(s, box);
+      const away = s === flying, bright = away || s.blob.classList.contains('is-pressed');
+      s.level = ease(s.level, s === first ? 1 : chosen ? .32 : .62, chosen ? s === first ? 14 : 6 : flying ? 6 : 1.8);
+      s.left = ease(s.left, bright ? 1 : s.keep, bright ? 12 : 3);
+      s.open = ease(s.open, along(s.course, seconds - s.from), 30);
+      s.glow = upTo(s.open, .2, .65);                          // it is out before it is a small point
+      // The lamp swings after its shape, late and only part of the way, and grows and shrinks a little with it
+      const [x, y, r] = s.home, off = calm.matches ? [0, 0] : [s.middle[0] - x, s.middle[1] - y];
+      const meets = away && lastFlight.back && !calm.matches;
+      if (!s.glow) s.sway = [0, 0];
+      s.sway = s.sway.map((v, k) => ease(v, meets ? 0 : off[k] * .42 / Math.hypot(1, off[k] * .42 / r / .4), away ? 6 : 1.8));
+      // It goes up to meet a shape that comes back, and down with it
+      const up = -1.3 * r * smooth(upTo(seconds - s.from, .08, .5));
+      s.lift = meets ? (off[1] + up + Math.hypot(off[1] - up, r * .35)) / 2 : ease(s.lift, 0, 4);
+      s.swell = ease(s.swell, away || calm.matches ? 0 : s.radii.reduce((sum, v) => sum + v) / 24 / r - 1, 1.8);
+      const [dx, dy] = [s.sway[0] + (calm.matches ? 0 : Math.sin(seconds * .7 + s.i * 1.9) * r * .03), s.sway[1]];
+      s.pool = [x + dx, y + dy + s.lift, r * (1.52 + .25 * s.swell) * (calm.matches ? 1 : s.open)];
+      s.shadow = [s.fall[0] - dx * .5, s.fall[1] - dy * .5];
+      // The shadow goes with a shape that leaves the wall; one that comes back throws it as soon as it touches the light
+      s.shade = ease(s.shade, away && !lastFlight.back ? 1 - upTo(Math.hypot(...off) / r, .3, 1.2) : 1, 20);
+      // The name stays in the light when the shape leaves it, and can be read as far as it is in the light
+      s.alone = ease(s.alone, away && !lastFlight.back ? 1 : 0, 12);
+      const [nx, ny] = s.middle.map((v, k) => v + (s.pool[k] - v) * s.alone);
+      s.name.style.zIndex = away ? 491 : '';                    // above the shape, which comes back above everything
+      s.name.style.translate = `${nx.toFixed(1)}px ${ny.toFixed(1)}px`;
+      s.name.style.opacity = (upTo(s.open, .45, .8) * (1 - upTo(Math.hypot(nx - s.pool[0], ny - s.pool[1]) / r, .4, 1.1)) * (.7 + .3 * s.level)).toFixed(3);
+    }
+    for (const {gl, at} of layers) {
+      gl.uniform2f(at.size, W, H);
+      gl.uniform1f(at.ratio, dpr);
+      gl.uniform3fv(at.pool, shapes.flatMap(s => s.pool));
+      gl.uniform3fv(at.wall, shapes.flatMap(s => s.wall.map(v => v / 255)));
+      gl.uniform2fv(at.fall, shapes.flatMap(s => s.shadow));
+      gl.uniform1fv(at.level, shapes.map(s => s.level * s.glow));
+      gl.uniform2fv(at.spot, shapes.flatMap(s => s.middle));
+      gl.uniform1fv(at.edge, shapes.flatMap(s => s.radii));
+      gl.uniform1fv(at.keep, shapes.map(s => s.left));
+      gl.uniform1fv(at.shade, shapes.map(s => s.shade));
+      gl.uniform1f(at.reach, Math.max(...shapes.flatMap(s => s.radii)));
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+  };
+})();
 requestAnimationFrame(idleMorph);
 
 document.querySelectorAll('.blob').forEach(b => {
@@ -645,6 +847,7 @@ function flyBlob(blob) {
   panelStrip.style.background='rgba(255,255,255,.38)';
   const duration=id==='blob-photography'?1250:1050;
   const start=performance.now();
+  lastFlight.left=start;
   let floodStarted=false;
   function frame(now) {
     if (activeBlob !== blob) return;
@@ -697,6 +900,7 @@ function returnBlob(blob) {
   const eOut3 = t => 1 - Math.pow(1 - t, 3);
   const eOut = t => 1 - (1 - t) * (1 - t);
   const start = performance.now();
+  lastFlight.back = start;
 
   blob.style.visibility = '';
   blob.style.opacity = '0';

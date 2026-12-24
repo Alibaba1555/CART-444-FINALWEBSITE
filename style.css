@@ -55,14 +55,25 @@ header {
   z-index: 200;
   pointer-events: none;
 }
-.logo {
-  font-size: 16px;
-  letter-spacing: .28em;
-  text-transform: uppercase;
-  color: var(--cream);
-  opacity: .45;
-  pointer-events: all;
+/* My signature. It is written once, when the page opens: each line of the pen uncovers its ink. */
+.logo svg {
+  display: block;
+  width: 336px; height: auto;
+  margin: -24px 0 -24px -8px;       /* the flourishes reach out of the line that it stands on */
+  fill: var(--cream);
+  opacity: .92;
 }
+.logo mask path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 30;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: write var(--for) var(--at) cubic-bezier(.45,.1,.6,.95) forwards;
+}
+@keyframes write { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .logo mask path { animation: none; stroke-dashoffset: 0; } }
 nav { display: flex; gap: 44px; pointer-events: all; }
 nav a {
   font-size: 14px;
@@ -81,35 +92,16 @@ nav a:hover { opacity: .85; }
   overflow: visible;
 }
 
-.watermark {
+/* Four spotlights (script.js): their light on the wall, and the dark over the shapes when a light is down */
+#spot-light, #spot-dark {
   position: absolute;
-  top: 50%; left: 50%;
-  transform: translate(-50%,-50%);
-  font-size: clamp(72px, 11.5vw, 172px);
-  font-weight: 300;
-  letter-spacing: -.04em;
-  color: var(--cream);
-  opacity: .028;
-  white-space: nowrap;
-  pointer-events: none;
-  user-select: none;
-  line-height: 1;
-  text-align: center;
-}
-
-.tagline {
-  position: absolute;
-  top: calc(50% + clamp(46px, 7vw, 100px));
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: 14px;
-  letter-spacing: .42em;
-  text-transform: uppercase;
-  color: var(--cream);
-  opacity: .16;
-  white-space: nowrap;
+  inset: 0;
+  width: 100%; height: 100%;
   pointer-events: none;
 }
+/* The names of the shapes stand above both */
+.names { position: absolute; inset: 0; pointer-events: none; }
+.names .blob-inner { left: 0; top: 0; transform: translate(-50%, -50%); }
 
 .veil-line {
   position: absolute;
@@ -124,13 +116,6 @@ nav a:hover { opacity: .85; }
   pointer-events: none;
 }
 
-.dot {
-  position: absolute;
-  border-radius: 50%;
-  background: var(--cream);
-  pointer-events: none;
-}
-
 .hint {
   position: fixed;
   bottom: 38px; left: 50%;
@@ -140,6 +125,7 @@ nav a:hover { opacity: .85; }
   text-transform: uppercase;
   color: var(--cream);
   opacity: .18;
+  white-space: nowrap;
   z-index: 10;
   pointer-events: none;
   animation: hint-pulse 4s ease-in-out infinite;
@@ -170,39 +156,30 @@ nav a:hover { opacity: .85; }
   display: block;
 }
 
-.blob:hover .blob-shape svg {
-  filter: brightness(1.09);
-  transition: filter .35s ease;
-}
-
 .blob-inner {
   position: absolute;
+  width: max-content;
+  font-size: 14px;
   text-align: center;
+  color: var(--cream);          /* each has a little of its shape's colour, in index.html */
   pointer-events: none;
   user-select: none;
 }
 .blob-num {
   display: block;
-  font-size: 52px;
+  font-size: 2.75em;
   font-style: italic;
-  font-weight: 300;
-  color: var(--cream);
-  opacity: .22;
+  font-weight: 400;
   line-height: 1;
-  transition: opacity .35s;
 }
 .blob-label {
   display: block;
-  font-size: 13px;
-  letter-spacing: .32em;
+  margin: 4px -.24em 0 0;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: .24em;
   text-transform: uppercase;
-  color: var(--cream);
-  opacity: 0;
-  margin-top: 4px;
-  transition: opacity .35s;
 }
-.blob:hover .blob-num   { opacity: 0; }
-.blob:hover .blob-label { opacity: .75; }
 
 @keyframes fa {
   0%,100% { transform: translateY(0) rotate(0deg); }
@@ -1301,6 +1278,7 @@ header, .scene, .hint { transition: translate .9s var(--film); }
 @media (max-width: 1100px), (pointer: coarse) and (max-width: 1400px) {
   :root { --gutter: clamp(18px, 4vw, 48px); }
   header { padding: 16px var(--gutter); }
+  .logo svg { width: clamp(220px, 28vw, 300px); margin: -14px 0 -14px -6px; }
   nav { gap: clamp(12px, 3vw, 32px); }
   nav a { display: flex; align-items: center; min-height: 44px; }
   .scene { width: 100%; height: 100dvh; overflow: hidden; }
@@ -1310,8 +1288,8 @@ header, .scene, .hint { transition: translate .9s var(--film); }
   #blob-design { left: 38% !important; top: 64% !important; }
   #blob-other { left: 61% !important; top: 40% !important; }
   #blob-game { left: 84% !important; top: 59% !important; }
-  .blob-num { font-size: clamp(24px, 4vw, 44px); }
-  .tagline { max-width: 90%; white-space: normal; line-height: 1.6; }
+  .blob-inner { font-size: clamp(10px, min(1.4vw, 2.5dvh), 14px); }
+  .blob-label { margin-right: -.09em; letter-spacing: .09em; }
   .panel-content { padding: 0 var(--gutter) 48px; }
   .panel-header { padding: 80px 0 30px; gap: 20px; }
   .panel-title { font-size: clamp(48px, 9vw, 92px); }
@@ -1335,16 +1313,15 @@ header, .scene, .hint { transition: translate .9s var(--film); }
 }
 @media (max-width: 850px) and (orientation: portrait) {
   .blob-shape svg { width: min(33vw, 20dvh); }
+  .blob-inner { font-size: clamp(10px, min(2.5vw, 1.6dvh), 14px); }
   #blob-photography { left: 24% !important; top: 29% !important; }
   #blob-design { left: 74% !important; top: 34% !important; }
   #blob-other { left: 25% !important; top: 72% !important; }
   #blob-game { left: 75% !important; top: 76% !important; }
 }
 @media (max-width: 600px) {
-  header .logo { font-size: 13px; }
+  .logo svg { width: 184px; margin: -10px 0 -10px -4px; }
   nav a { font-size: 12px; }
-  .watermark { font-size: 15vw; }
-  .tagline { width: 90%; top: calc(50% + 8vw); font-size: 10px; letter-spacing: .22em; }
   .hint { width: 100%; text-align: center; bottom: max(18px, env(safe-area-inset-bottom)); font-size: 10px; }
   .panel-header { align-items: flex-start; flex-direction: column; gap: 14px; padding-bottom: 18px; }
   .panel-meta { display: flex; align-items: baseline; gap: 12px; }
@@ -1357,9 +1334,6 @@ header, .scene, .hint { transition: translate .9s var(--film); }
   .contact-phone { font-size: 9vw; }
 }
 @media (hover: none) and (pointer: coarse) {
-  .blob-inner { width: 100%; }
-  .blob .blob-num { font-size: clamp(22px, 3.5vw, 38px); opacity: .3; }
-  .blob .blob-label { font-size: clamp(9px, 1.65vw, 12px); letter-spacing: .1em; opacity: .8; }
   .gallery-nav { opacity: .85; }
   .gal-prev, .gal-next { opacity: .85; }      /* no pointer to bring them up */
 }
