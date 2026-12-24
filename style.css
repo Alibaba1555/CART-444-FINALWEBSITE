@@ -1361,6 +1361,7 @@ header, .scene, .hint { transition: translate .9s var(--film); }
   .blob .blob-num { font-size: clamp(22px, 3.5vw, 38px); opacity: .3; }
   .blob .blob-label { font-size: clamp(9px, 1.65vw, 12px); letter-spacing: .1em; opacity: .8; }
   .gallery-nav { opacity: .85; }
+  .gal-prev, .gal-next { opacity: .85; }      /* no pointer to bring them up */
 }
 
 .work-card-summary {
@@ -1508,6 +1509,61 @@ header, .scene, .hint { transition: translate .9s var(--film); }
 .demo-enlarge:hover { opacity: 1; background: rgba(5,4,0,.8); }
 .demo-enlarge[hidden], #photo-lightbox [hidden] { display: none; }
 .demo-image.active { cursor: none; }
+
+/* ── Trying the finished site inside the project page ── */
+/* The button on a picture. Its icon is the compass needle of the map: it turns
+   north-east when pointed at, and looks for north while the site loads. */
+.live-open {
+  position: absolute; left: 20px; bottom: 20px; z-index: 11;
+  display: flex; align-items: center; gap: 12px;
+  min-height: 50px; padding: 6px 24px 7px 13px;
+  border: 1px solid rgba(255,251,240,.4); border-radius: 999px;
+  background: var(--ink); color: var(--cream);
+  font: 500 21px/1.2 'Cormorant Garamond', Garamond, serif;
+  cursor: none; transition: background .25s, color .25s;
+}
+.live-open[hidden] { display: none; }
+.live-open svg { flex: none; width: 26px; height: 26px; overflow: visible; }
+.live-open circle { fill: none; stroke: currentColor; stroke-width: 1.2; opacity: .7; }
+.live-open g { transform-origin: 12px 12px; rotate: -24deg; transition: rotate .7s cubic-bezier(.3,1.7,.5,1); }
+.live-open path { fill: currentColor; }
+.live-open path:first-child { fill: #d8604a; }
+.live-open:focus-visible { outline: 2px solid var(--cream); outline-offset: 3px; }
+@media (hover: hover) {
+  .live-open:hover { background: var(--cream); color: var(--ink); }
+  .live-open:hover g { rotate: 32deg; }
+}
+.live-open[aria-busy] g { animation: find-north 2.8s ease-in-out infinite; }
+@keyframes find-north {
+  0%, 100% { rotate: -24deg; }
+  22% { rotate: 118deg; }
+  45% { rotate: 12deg; }
+  72% { rotate: 164deg; }
+}
+@media (prefers-reduced-motion: reduce) { .live-open g { animation: none !important; transition: none; } }
+
+/* The site on show: the frame takes the width of the page, the project's text is
+   out of sight and keeps its place (script.js sets it). */
+.proj-panel.is-live .proj-layout { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 82px 3vw 20px; overflow: hidden; }
+.proj-panel.is-live .proj-play-col { min-height: 0; }
+.proj-panel.is-live .proj-play-wrap { flex: 1 1 0; min-height: 0; margin: 0; }
+.proj-panel.is-live .proj-controls-hint { height: 1.6em; }
+.proj-panel.is-live .proj-info-col { position: fixed; visibility: hidden; }
+.proj-panel.is-live.is-moving .proj-info-col { visibility: visible; }
+.proj-panel.is-live.is-moving .proj-controls-hint { overflow: visible; }
+.is-live .proj-play-wrap > :is(.demo-image, .demo-enlarge, .live-open, .gallery-dots, .gallery-nav) { visibility: hidden; }
+.is-live .proj-play-wrap > .demo-image { position: absolute; }
+.is-live .proj-back { opacity: .8; }
+@media (max-width: 850px) {
+  .proj-panel.is-live .proj-layout { padding: 12px var(--gutter) 12px; }
+  .proj-panel.is-live .proj-play-col { flex: 1; }
+  .proj-panel.is-live .proj-controls-hint { height: 3.2em; }
+}
+@media (max-width: 600px) {
+  .live-open { left: 8px; bottom: 8px; min-height: 44px; padding: 5px 18px 6px 11px; gap: 9px; font-size: 18px; }
+  .live-open svg { width: 22px; height: 22px; }
+  .has-live .gallery-dots { left: auto; right: 14px; bottom: 26px; transform: none; }
+}
 
 /* ── Full-screen picture: the picture, its order, its description ── */
 #photo-lightbox {

@@ -155,22 +155,35 @@ const PROJECT_DATA = {
     github: 'https://github.com/Jimmy-Le/CART470Project',
     githubLabel: 'Team Repository ↗',
     manualGallery: true,
-    gallery: ['images/island-chart.jpg', 'images/island-page.jpg', 'images/island-links.jpg', 'images/island-era.jpg', 'images/island-street.jpg', 'images/island-fold.jpg', 'images/island-gull.jpg', 'images/island-admin.jpg'],
+    gallery: ['images/archipelago-map.jpg', 'images/archipelago-opening.jpg', 'images/archipelago-island.jpg', 'images/archipelago-links.jpg', 'images/archipelago-eras.jpg', 'images/archipelago-dial.jpg', 'images/archipelago-fold.jpg', 'images/archipelago-street.jpg', 'images/archipelago-night.jpg', 'images/archipelago-admin.jpg'],
     captions: [
-      'An interactive chart of Montréal’s islands.',
-      'Each island opens into its own page, designed like a field notebook.',
+      'The main map, drawn like an old engraved chart. Every island on it can be opened.',
+      'The opening: a flight along the river, where landmarks fold up from the paper map.',
+      'Each island has its own page. This one has a story, a photo and a recording to listen to.',
       'Islands are linked to the places they share stories with.',
-      'The same place seen across different eras.',
-      'The credits, set in a paper-cut Montréal street.',
+      'The same place in three eras.',
+      'The dial changes the era and the page. It also finds an island by its first letters.',
       'The map folds into a paper boat on the way to the credits.',
-      'Steven Gull, the project’s mascot.',
+      'The credits: a paper-cut Montréal street, with the project’s mascot, Steven Gull, on the boat.',
+      'The street ends at night, in the snow.',
       'An admin page where island stories are written in French and English.'
     ],
-    process: `Hochelaga Archipelago is an interactive map of the islands around Montréal. Visitors explore the archipelago as an engraved chart, open an island to read its story, follow the links between islands, and see how the same places looked in different eras.<br><br>We are building it with our client, who writes and updates the island stories herself through an admin page in French and English. In our group, I worked on the map, the island pages, the admin tools and the credits.`,
+    // The finished site runs inside the project page. `live` says which page of it
+    // each picture opens ('' for none). `drawn` is what that page has on it once
+    // it can be shown.
+    site: 'https://alibaba1555.github.io/hochelaga-archipelago/',
+    live: ['map', 'intro', 'map', 'map', 'map', 'map', 'map', 'credits', 'credits', ''],
+    livePages: {
+      map: {button: 'Explore the map', line: 'The live site, with sound. Open an island, or turn the dial.', drawn: '.smp-land'},
+      intro: {button: 'Play the opening', line: 'The live site, with sound. Press anywhere to start the flight.', drawn: '.hf-world canvas'},
+      credits: {button: 'Open the credits', line: 'The live site, with sound. Scroll or swipe to sail along the street.', drawn: '.cr-cartouche'}
+    },
+    process: `Hochelaga Archipelago is an interactive map of the islands around Montréal. Visitors explore the archipelago as an engraved chart, open an island to read its story, follow the links between islands, and see how the same places looked in different eras.<br><br>We are building it with our client, who writes and updates the island stories herself through an admin page in French and English. In our group, I made the whole opening, and I worked on the map, the island pages, the admin tools and the credits.`,
     reflection: `This project taught me to design around real places and real stories: every visual detail had to support the content rather than decorate it. Working with our client also made me more careful about how history is named and framed.<br><br>The project is still in progress, with testing and the handover to our client planned for January 2027.`,
     modes: [],
-    resource: 'https://alibaba1555.github.io/CART-470-Project-Journal/',
-    resourceLabel: 'Read process journal ↗'
+    journal: 'https://alibaba1555.github.io/CART-470-Project-Journal/',
+    resource: 'https://alibaba1555.github.io/hochelaga-archipelago/',
+    resourceLabel: 'Live site ↗'
   },
   cornerset: {
     summary: "Find live street performances nearby.",
@@ -367,7 +380,7 @@ const PROJECT_DATA = {
 // Only confirmed project contexts are displayed; unknown fields remain omitted.
 const PROJECT_FACTS = {
   accessibleweather: {type: 'Group project', context: 'Coursework · CART 484', role: 'Phone web interface and Flask server on the Raspberry Pi, phone-to-station voice control, and an AI weather forecast with offline and online modes', tools: 'Python · Flask · JavaScript · Raspberry Pi · BME680 · Ridge regression · Neural network', completion: 'January 2027'},
-  archipelago: {completion: 'January 2027', type: 'Group project', context: 'Coursework · CART 470', role: 'Map design and development, island pages, admin tools, and credits', tools: 'HTML · CSS · JavaScript · three.js · OpenStreetMap data'},
+  archipelago: {completion: 'January 2027', type: 'Group project', context: 'Coursework · CART 470', role: 'Map design and development, the whole opening (3D flight, folding landmarks, lettering, and sound), island pages, admin tools, and credits', tools: 'HTML · CSS · JavaScript · three.js · OpenStreetMap data'},
   cornerset: {context: 'Coursework · CART 498', role: 'UX design, user flows, interface design, and interactive prototyping', tools: 'HTML · CSS · JavaScript'},
 
   pacman: {context: 'Coursework · CART 253', role: 'Game mechanics, variation design, and programming', tools: 'JavaScript · p5.js'},
@@ -809,6 +822,7 @@ const gamePH = document.getElementById('game-placeholder');
 const gameExtLink = document.getElementById('game-external');
 const demoImage = document.getElementById('demo-image');
 const demoEnlarge = document.getElementById('demo-enlarge');
+const liveOpen = document.getElementById('live-open');
 
 // Gallery state
 let galleryImages = [];
@@ -860,6 +874,7 @@ new ResizeObserver(fitRotatedHardware).observe(mediaWrap);
 function showGalleryFrame(idx, still = false) {
   const count = galleryImages.length;
   if (!count) return;
+  if (liveState === 'loading' && !still) endLive();      // another picture instead
   const at = ((idx % count) + count) % count;
   const empty = demoVideo.hidden && !demoImage.classList.contains('active');
   document.querySelectorAll('.gallery-dot').forEach((d, i) => d.classList.toggle('active', i === at));
@@ -902,6 +917,7 @@ function changePicture(at, by) {
   demoImage.classList.toggle('hardware-rotated', src === 'images/weather-hardware.png');
   fitRotatedHardware();
   demoEnlarge.hidden = clip;
+  offerLive(at);
   clearTimeout(galleryPending);
   gamePH.classList.add('hidden');
   const external = document.getElementById('game-external');
@@ -931,12 +947,12 @@ function changePicture(at, by) {
 
   const far = slide ? by * (mediaWrap.clientWidth + 24) : 0;
   const timing = {duration: 1000, easing: FILM, fill: 'both'};
-  const text = galleryCaptions.length ? changeLine(galleryHint, `${at + 1} / ${galleryImages.length} · ${caption}`, far, {...timing, delay: 50}) : [];
+  const text = galleryCaptions.length ? changeLine(galleryHint, galleryLine(at), far, {...timing, delay: 50}) : [];
   if (!slide) { startGalleryAuto(); return; }
 
   const after = mediaWrap.offsetHeight;
   const move = (el, from, to) => el.animate([{translate: from + 'px 0'}, {translate: to + 'px 0'}], timing);
-  galleryMotion = [move(clip ? demoVideo : demoImage, far, 0), move(demoEnlarge, far, 0), ...text];
+  galleryMotion = [move(clip ? demoVideo : demoImage, far, 0), move(demoEnlarge, far, 0), move(liveOpen, far, 0), ...text];
   if (leaving) galleryMotion.push(move(leaving, 0, -far));
   // Where the frame takes the height of its picture, it grows or shrinks on the way.
   if (after !== before && !frameIsFixed())
@@ -959,7 +975,7 @@ function takePictureOut() {
     newProjectVideo();
   } else if (demoImage.classList.contains('active')) {
     layer = document.createElement('div');
-    layer.append(demoImage.cloneNode(), demoEnlarge.cloneNode(true));
+    layer.append(demoImage.cloneNode(), demoEnlarge.cloneNode(true), liveOpen.cloneNode(true));
     layer.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
     mediaWrap.append(layer);
   }
@@ -1014,6 +1030,197 @@ function newFrame() {
   old.replaceWith(gameFrame);
   hideCursorOver(gameFrame);
 }
+
+// ── The finished site inside the project page ────────────────
+// A picture that stands for a page of the site (PROJECT_DATA, `live`) has a
+// button. That page loads behind the picture first. Then the two move on
+// through the frame like any two pictures, while the frame opens to the width
+// of the screen and the text makes room.
+let liveProject = null;       // the open project, if its site can be tried here
+let liveState = '';           // '', 'loading', 'on' or 'leaving'
+let liveRequest = 0;
+let liveMotion = [];
+let liveSettled = null;       // what follows when the movement ends
+const infoCol = projPanel.querySelector('.proj-info-col');
+const projLayout = projPanel.querySelector('.proj-layout');
+const livePage = at => liveProject?.livePages[liveProject.live[at]];
+const galleryLine = at => galleryCaptions.length ? `${at + 1} / ${galleryImages.length} · ${galleryCaptions[at] || ''}` : '';
+
+function offerLive(at) {
+  const page = livePage(at);
+  liveOpen.hidden = !page;
+  if (page && liveState !== 'loading') liveOpen.lastElementChild.textContent = page.button;
+}
+// GitHub Pages publishes the whole repository of the site, with the site in its
+// docs folder. If it ever publishes that folder itself, the pages move up one level.
+let liveRoot = null;
+async function liveAddress(name) {
+  const {site} = liveProject;
+  liveRoot ??= fetch(site + 'map/', {method: 'HEAD'}).then(r => r.ok ? site : site + 'docs/', () => site + 'docs/');
+  return await liveRoot + name + '/';
+}
+// Resolves once the site has something to show. Online it shares its address with
+// this page, so it can be looked at. Elsewhere its load event has to do.
+function liveReady(frame, drawn) {
+  return new Promise(ready => {
+    const limit = setTimeout(ready, 10000);
+    frame.onload = () => {
+      const inside = frame.contentDocument;
+      if (inside?.URL === 'about:blank') return;
+      // Going from page to page in there adds no steps here: Back leads out of it.
+      if (inside) frame.contentWindow.history.pushState = frame.contentWindow.history.replaceState;
+      (function look() {
+        if (inside && !inside.querySelector(drawn)) { setTimeout(look, 100); return; }
+        setTimeout(() => { clearTimeout(limit); ready(); }, inside ? 400 : 1000);
+      })();
+    };
+  });
+}
+
+async function openLive() {
+  const page = livePage(galleryIndex);
+  if (liveState || !page) return;
+  if (galleryMotion.length) finishGallery();
+  liveState = 'loading';
+  const request = ++liveRequest;
+  liveOpen.style.minWidth = liveOpen.offsetWidth + 'px';
+  liveOpen.setAttribute('aria-busy', 'true');
+  liveOpen.lastElementChild.textContent = 'Loading…';
+  // The site opens in English, like this page, unless it was read in French before.
+  try { localStorage.getItem('atlas-lang') ?? localStorage.setItem('atlas-lang', 'EN'); } catch (e) {}
+
+  newFrame();
+  const {frame} = livePlaces().site;           // it loads at the size it will have
+  gameFrame.style.cssText = `width:${frame.width - 2}px;height:${frame.height - 2}px`;
+  const address = await liveAddress(liveProject.live[galleryIndex]);
+  if (request !== liveRequest) return;
+  setFrameSrc(address);
+  await Promise.all([liveReady(gameFrame, page.drawn), loadStill(galleryIndex)]);
+  await sleep(projectOpened + 1300 - performance.now());      // the project itself comes to rest first
+  if (request !== liveRequest) return;
+
+  // Opened by its address, the site can be ready before the picture is in its place.
+  if (galleryMotion.length || !demoImage.classList.contains('active')) showGalleryFrame(galleryIndex, true);
+  liveState = 'on';
+  recordLive();
+  projBack.textContent = '← Pictures';
+  moveLive(true, () => {
+    restLive();
+    gameFrame.style.cssText = '';
+    gameFrame.focus({preventScroll: true});
+    if (document.elementFromPoint(mx, my) === gameFrame) hidePortfolioCursor();
+  });
+}
+function closeLive() {
+  if (liveState !== 'on') return;
+  if (liveMotion.length) {       // still on its way in: let that run out, faster, and go back from there
+    liveMotion.forEach(a => a.updatePlaybackRate(2.4));
+    liveSettled = closeLive;
+    return;
+  }
+  liveState = 'leaving';
+  projBack.textContent = '← Works';
+  moveLive(false, () => {
+    endLive();
+    liveOpen.focus({preventScroll: true});
+  });
+}
+// Puts the pictures back at once, whatever the site was doing.
+function endLive() {
+  if (!liveState) return;
+  ++liveRequest;
+  liveState = '';
+  liveSettled = null;
+  settleLive();
+  gameFrame.style.cssText = '';
+  newFrame();                    // the site goes, and its sound with it
+  projPanel.classList.remove('is-live');
+  infoCol.style.cssText = '';
+  projBack.textContent = '← Works';
+  restLive();
+  changeLine(galleryHint, galleryLine(galleryIndex));
+}
+function restLive() {            // the button is not busy any more
+  liveOpen.removeAttribute('aria-busy');
+  liveOpen.style.minWidth = '';
+  offerLive(galleryIndex);
+}
+
+// Where the frame, the line under it and the project's text are, first with the
+// pictures and then with the site. The page is left as it was found.
+function livePlaces() {
+  const was = projPanel.classList.contains('is-live'), top = projLayout.scrollTop, line = [...galleryHint.childNodes];
+  const places = () => ({frame: mediaWrap.getBoundingClientRect(), line: galleryHint.getBoundingClientRect(), info: infoCol.getBoundingClientRect()});
+  projPanel.classList.remove('is-live');
+  infoCol.style.cssText = '';
+  changeLine(galleryHint, galleryLine(galleryIndex));
+  placeEnlarge();
+  const pictures = places(), {left, top: y, width, height} = pictures.info;
+  // The text keeps its size and its place while it is away, and so where it was scrolled to.
+  infoCol.style.cssText = `left:${left}px;top:${y}px;width:${width}px;height:${height}px`;
+  projPanel.classList.add('is-live');
+  changeLine(galleryHint, livePage(galleryIndex).line);
+  const site = places();
+  if (!was) {
+    projPanel.classList.remove('is-live');
+    infoCol.style.cssText = '';
+  }
+  galleryHint.replaceChildren(...line);
+  projLayout.scrollTop = top;
+  return {pictures, site};
+}
+// Both ways the movement runs on the wide page, so the site is never resized on
+// the way: only the opening it is seen through grows or shrinks.
+function moveLive(opening, settled) {
+  const {pictures, site} = livePlaces(), small = pictures.frame, wide = site.frame;
+  const picture = document.createElement('div');
+  picture.className = 'gallery-leaving';
+  picture.inert = true;
+  picture.append(...[...mediaWrap.children].filter(el => el.matches('.demo-image, .demo-enlarge, .live-open, .gallery-dots')).map(el => el.cloneNode(true)));
+  picture.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
+  picture.style.cssText = `inset:auto;left:${small.left - wide.left}px;top:${small.top - wide.top}px;width:${small.width - 2}px;height:${small.height - 2}px`;
+  mediaWrap.append(picture);
+  projPanel.classList.add('is-live', 'is-moving');
+  infoCol.style.cssText = `left:${pictures.info.left}px;top:${pictures.info.top}px;width:${pictures.info.width}px;height:${pictures.info.height}px`;
+  liveSettled = settled;
+
+  const text = opening ? livePage(galleryIndex).line : galleryLine(galleryIndex);
+  const far = small.right - wide.left + 24, timing = {duration: calm.matches ? 0 : 1100, easing: FILM, fill: 'both'};
+  // From how things are with the pictures to how they are with the site, or back.
+  const move = (el, from, to) => el.animate(opening ? [from, to] : [to, from], timing);
+  const at = (x, y = 0) => ({translate: `${x}px ${y}px`});
+  const edges = [small.top - wide.top, wide.right - small.right, wide.bottom - small.bottom, small.left - wide.left].map(px => px + 'px').join(' ');
+  const beside = pictures.info.left > small.right, aside = pictures.line.left - site.line.left;
+  liveMotion = [
+    move(mediaWrap, {clipPath: `inset(${edges} round 4px)`}, {clipPath: 'inset(0px 0px 0px 0px round 4px)'}),
+    move(picture, at(0), at(-far)),
+    move(gameFrame, at(far), at(0)),
+    move(infoCol, at(0), beside ? at(innerWidth - pictures.info.left) : at(0, innerHeight - pictures.info.top)),
+    // The line is seen through the same opening, clear of the text beside it.
+    move(galleryHint, {...at(aside, pictures.line.top - site.line.top), clipPath: `inset(0px ${site.line.right + aside - small.right}px -9em 0px)`}, {...at(0), clipPath: 'inset(0px 0px -9em 0px)'}),
+    ...changeLine(galleryHint, text, opening ? far : -far, timing)
+  ];
+  // The picture's line keeps the width it has under the picture, or it would run into the other one.
+  galleryHint.children[opening ? 0 : 1].style.width = pictures.line.width + 'px';
+  const motion = liveMotion;
+  Promise.allSettled(motion.map(a => a.finished)).then(() => { if (motion === liveMotion) settleLive(); });
+}
+function settleLive() {
+  if (!liveMotion.length) return;
+  liveMotion.forEach(a => a.cancel());
+  liveMotion = [];
+  projPanel.classList.remove('is-moving');
+  projPanel.querySelectorAll('.gallery-leaving, .proj-controls-hint .is-leaving').forEach(el => el.remove());
+  const settled = liveSettled;
+  liveSettled = null;
+  settled?.();
+}
+window.addEventListener('resize', settleLive);
+
+liveOpen.addEventListener('click', openLive);
+liveOpen.addEventListener('mouseenter', () => { ring.style.width = '50px'; ring.style.height = '50px'; });
+liveOpen.addEventListener('mouseleave', () => { ring.style.width = '34px'; ring.style.height = '34px'; });
+
 function cancelProjectCallbacks() {
   clearTimeout(galleryPending);
   clearTimeout(frameFallback);
@@ -1023,6 +1230,7 @@ function cancelProjectCallbacks() {
 function openProject(card) {
   setProjectHash(card.dataset.project);
   cancelProjectCallbacks();
+  endLive();
   projPanel.querySelector('.proj-layout').scrollTop = 0;
   projPanel.querySelector('.proj-info-col').scrollTop = 0;
   const projectId = card.dataset.project || '';
@@ -1100,9 +1308,12 @@ function openProject(card) {
   finishGallery();
   setFrameSrc('');
   demoEnlarge.hidden = true;
+  liveOpen.hidden = true;
+  liveProject = data.site ? data : null;
   demoImage.classList.remove('active');
   demoImage.removeAttribute('src');
   projPanel.classList.toggle('has-gallery', !!data.gallery);
+  projPanel.classList.toggle('has-live', !!liveProject);
   gamePH.classList.toggle('hidden', !!data.gallery);
   gamePH.querySelector('span').textContent = 'Loading…';
 
@@ -1167,14 +1378,17 @@ function openProject(card) {
 function closeProject() {
   setProjectHash(null);
   cancelProjectCallbacks();
+  if (liveState === 'loading') endLive();
   stopGalleryAuto();
   demoVideo.pause();
   panel.classList.remove('is-behind');
   projPanel.classList.remove('active');
   projectCleanup = setTimeout(() => {
+    endLive();
     finishGallery();
     clearProjectVideo();
     demoEnlarge.hidden = true;
+    liveOpen.hidden = true;
     setFrameSrc('');
     demoImage.classList.remove('active');
     demoImage.removeAttribute('src');
@@ -1185,7 +1399,7 @@ function closeProject() {
   }, 1000);
 }
 
-projBack.addEventListener('click', closeProject);
+projBack.addEventListener('click', () => { if (liveState === 'on') closeLive(); else closeProject(); });
 projBack.addEventListener('mouseenter', () => {
   ring.style.width = '50px';
   ring.style.height = '50px';
@@ -1687,6 +1901,7 @@ function openPhoto(i) {
 }
 function openProjectPicture() {
   if (!demoImage.naturalWidth) return;
+  if (liveState === 'loading') endLive();
   stopGalleryAuto();
   galleryWanted = null;
   const at = galleryImages.map((src, i) => i).filter(i => !isClip(galleryImages[i]));   // clips stay on the page
@@ -2095,7 +2310,8 @@ document.querySelectorAll('.blob[data-works]').forEach(blob => {
 
 /* ── An address for every section ─────────────────────────────
    #/about · #/contact · #/photography · #/design · #/computing · #/game
-   and a project inside its section, e.g. #/design/corner-set.
+   and a project inside its section, e.g. #/design/corner-set, or its site
+   running in the project page: #/design/hochelaga-archipelago/live.
    Each step opened on the page adds a browser history entry, so the
    browser's Back (and a mouse's side button) closes it again, the
    on-page "← Back" buttons do the same, and any address can be shared
@@ -2120,8 +2336,8 @@ function routeFromHash() {
   if (PROJECT_LINKS[h]) return SECTION_SLUGS[PROJECT_LINKS[h].blob.id] + '/' + h;  // old #slug links
   return h;
 }
-const parseRoute = r => { const [section = '', project = ''] = r.split('/'); return {section, project}; };
-const parentRoute = r => parseRoute(r).project ? parseRoute(r).section : '';
+const parseRoute = r => { const [section = '', project = '', live = ''] = r.split('/'); return {section, project, live}; };
+const parentRoute = r => r.split('/').slice(0, -1).join('/');
 const urlFor = r => r ? '#/' + r : location.pathname + location.search;
 const sleep = ms => new Promise(res => setTimeout(res, ms));
 const waitFor = (test, timeout = 6000) => new Promise(res => {
@@ -2144,6 +2360,12 @@ document.addEventListener('click', e => {
   if (e.target.closest('.work-card.featured') && activeBlob && currentProjectId)
     pushRoute(SECTION_SLUGS[activeBlob.id] + '/' + PROJECT_SLUGS[currentProjectId]);
 });
+// The site of a project is one step further (openLive).
+function recordLive() {
+  const r = parseRoute(uiRoute), route = `${r.section}/${r.project}/live`;
+  if (routeFromHash() === route) uiRoute = route;        // opened by its address
+  else pushRoute(route);
+}
 navAbout.addEventListener('click', () => pushRoute('about'));
 navContact.addEventListener('click', () => { if (contactOpen) pushRoute('contact'); });
 
@@ -2161,7 +2383,12 @@ function goBack() {
   if (!uiRoute || backPending) return;
   if (history.state?.pf && history.state.depth > 0) {
     backPending = true;
-    history.back();
+    // A site running in a project may have added steps of its own to the browser's
+    // history. navigation.back() passes over them.
+    if (window.navigation?.back) {
+      const {committed, finished} = navigation.back();
+      Promise.allSettled([committed, finished]).then(() => { backPending = false; });
+    } else history.back();
   } else {                       // arrived here directly: step up to the parent
     history.replaceState({pf: 1, depth: 0}, '', urlFor(parentRoute(uiRoute)));
     // Run after this click finishes: a button's click() is ignored while
@@ -2190,20 +2417,24 @@ const homeIdle = () => !activeBlob && !document.querySelector('.blob.flying-js')
   !contactOpen && !aboutPanel.classList.contains('active');
 
 async function driveTo(target) {
-  let {section, project} = parseRoute(target);
+  let {section, project, live} = parseRoute(target);
   if (!SECTION_BLOBS[section] && section !== 'about' && section !== 'contact') section = '';
   const link = PROJECT_LINKS[project];
   if (!section || !link || SECTION_SLUGS[link.blob.id] !== section) project = '';
-  target = project ? section + '/' + project : section;
+  if (live !== 'live' || !project || !PROJECT_DATA[link.project].site) live = '';
+  target = [section, project, live].filter(Boolean).join('/');
   const cur = parseRoute(uiRoute);
 
   if (target !== uiRoute) {
     if (lightbox.open) lightbox.close();
     // 1. Close whatever is open but not part of the target.
     if (cur.project && (cur.section !== section || cur.project !== project)) {
-      projBack.click();
+      closeProject();
       uiRoute = cur.section;
       await sleep(project && cur.section === section ? 450 : 300);
+    } else if (cur.live) {
+      closeLive();
+      uiRoute = parentRoute(uiRoute);
     }
     if (cur.section && cur.section !== section) {
       if (cur.section === 'about') aboutBack.click();
@@ -2226,10 +2457,14 @@ async function driveTo(target) {
       }
       uiRoute = section;
     }
-    if (project && uiRoute !== target) {
+    if (project && parseRoute(uiRoute).project !== project) {
       await sleep(250);
       const card = worksGrid.querySelector(`.work-card.featured[data-project="${link.project}"]`);
-      if (card) { openProject(card); uiRoute = target; }
+      if (card) { openProject(card); uiRoute = section + '/' + project; }
+    }
+    if (live && parseRoute(uiRoute).project === project) {      // its address stands while it loads
+      openLive();
+      return;
     }
   }
   // Also rewrites old-style #slug links to the #/section/slug form.
