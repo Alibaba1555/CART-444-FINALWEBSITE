@@ -142,7 +142,7 @@ const PROJECT_DATA = {
       'Planning the control board layout before soldering.',
       'Soldering the boards in the lab.'
     ],
-    process: `We designed the station with Jérôme, who has been blind since birth and listens to his screen reader at about three times normal speed. Early feedback replaced a joystick and menu with four direct buttons, and removed tactile stickers he did not need.<br><br>I built the software between the sensor and his phone: a Flask server on the Pi that records a reading every five minutes, a French phone page designed for TalkBack, and a local link that lets the phone make the station speak. When our final review showed the physical buttons were too fragile, the phone became the station’s controller.<br><br>With no budget for wind or rain sensors, I replaced my first formula forecast with a machine learning model trained on decades of historical weather observations. It is built to run offline on the Pi, and by version 4 it had cut the 12-hour temperature error by about 39% (2.23 °C to 1.35 °C) in historical tests. Version 5 forecasts from the first reading after switching on, where version 4 waited 72 hours, and keeps going after a power cut.<br><br>Three sensors in one place cannot see weather arriving from elsewhere, so with Jérôme’s agreement I added an optional online mode. At night the station leaves its own hotspot for a few minutes, downloads finished forecasts from four public weather services through the home Wi-Fi, and comes back. Those services provide most of the accuracy for later days; my part is a correction trained on their past errors in Montréal, then an adjustment with the station’s own readings. In tests on a year of airport data, the next-day error fell from 2.98 °C to 1.25 °C. If the download fails or gets too old, the station returns to the offline model, and the page always says which mode is in use.`,
+    process: `We designed the station with Jérôme, who has been blind since birth and listens to his screen reader at about three times normal speed. Early feedback replaced a joystick and menu with four direct buttons, and removed tactile stickers he did not need.<br><br>I built the software between the sensor and his phone: a Flask server on the Pi that records a reading every five minutes, a French phone page designed for TalkBack, and a local link that lets the phone make the station speak. When our final review showed the physical buttons were too fragile, the phone became the station’s controller.<br><br>With no budget for wind or rain sensors, I replaced my first formula forecast with a machine learning model trained on decades of historical weather observations. It is built to run offline on the Pi, and by version 4 it had cut the 12-hour temperature error by about 39% (2.23 °C to 1.35 °C) in historical tests. Version 5 forecasts from the first reading after switching on, where version 4 waited 72 hours, and keeps going after a power cut.<br><br>One sensor in one place cannot see weather arriving from elsewhere, so with Jérôme’s agreement I added an optional online mode. At night the station leaves its own hotspot for a few minutes, downloads finished forecasts from four public weather services through the home Wi-Fi, and comes back. Those services provide most of the accuracy for later days; my part is a correction trained on their past errors in Montréal, then an adjustment with the station’s own readings. In tests on a year of airport data, the next-day error fell from 2.98 °C to 1.25 °C. If the download fails or gets too old, the station returns to the offline model, and the page always says which mode is in use.`,
     reflection: `Designing for one person changed how I check my work. A symbol that looks clear can be read badly, and a speech rate that felt comfortable to me was too slow for him. I now treat what the screen reader announces as the real interface.`,
     modes: [],
     resource: 'https://alibaba1555.github.io/CART484-Final-essay/',
@@ -178,7 +178,7 @@ const PROJECT_DATA = {
       intro: {button: 'Play the opening', line: 'The live site, with sound. Press anywhere to start the flight.', drawn: '.hf-world canvas'},
       credits: {button: 'Open the credits', line: 'The live site, with sound. Scroll or swipe to sail along the street.', drawn: '.cr-cartouche'}
     },
-    process: `Hochelaga Archipelago is an interactive map of the islands around Montréal. Visitors explore the archipelago as an engraved chart, open an island to read its story, follow the links between islands, and see how the same places looked in different eras.<br><br>We are building it with our client, who writes and updates the island stories herself through an admin page in French and English. In our group, I made the whole opening, and I worked on the map, the island pages, the admin tools and the credits.`,
+    process: `Hochelaga Archipelago is an interactive map of the islands around Montréal. Visitors explore the archipelago as an engraved chart, open an island to read its story, follow the links between islands, and see how the same places looked in different eras.<br><br>We are a team of five, working with our client Liz Miller, a documentary director. She provides the information about the islands, and writes and updates their stories herself through an admin page in French and English. In our group, I made the whole opening, and I worked on the map, the island pages, the admin tools and the credits.`,
     reflection: `This project taught me to design around real places and real stories: every visual detail had to support the content rather than decorate it. Working with our client also made me more careful about how history is named and framed.<br><br>The project is still in progress, with testing and the handover to our client planned for January 2027.`,
     modes: [],
     journal: 'https://alibaba1555.github.io/CART-470-Project-Journal/',
@@ -191,7 +191,7 @@ const PROJECT_DATA = {
     tag: 'UX & Interface Design · 2026',
     noGithub: true,
     process: `The prototype explores two connected journeys: a performer setting up a street performance and an audience member discovering nearby music. Iterations focus on map filtering, performer profiles, short audio previews, and the flow from discovery to support.`,
-    reflection: `This is an interface prototype: payments and Face ID are simulated. The final version adds clearer proximity feedback and a Moment Ticket that records an encounter between a performer and their audience.`,
+    reflection: `The most important moment turned out not to be publishing a set, but the few minutes after a listener decides to walk over. They need to know what they will hear, how long the walk is, and whether the music will still be playing when they arrive. So the design offers a short audio preview, shows walking time and time left together, and confirms the arrival.<br><br>Feedback showed me what I could no longer see myself. One classmate would not have found the switch between performer and audience without instructions, so a hidden double tap gained a labelled menu item. Another asked whether this was a desktop or a phone app, which led to a full-screen map and a menu within reach of the thumb. In eight survey responses, people liked the walking simulation, but some found the screen crowded.<br><br>Location, walking, payments and Face ID are still simulated. The next step would be to test it on a real street: whether people notice the arrival message, and whether they can read the screen outdoors while walking.`,
     modes: [],
     resource: 'https://alibaba1555.github.io/CART-498-Prototype-Project-Corner-Set/',
     resourceLabel: 'Open in new tab ↗'
@@ -363,7 +363,7 @@ const PROJECT_DATA = {
     alts: [
       "The Max/MSP patch: connected boxes for the notes and the synthesizer, with a short guide and a list of songs at the side"
     ],
-    process: `The name Max/MSP comes from Max Mathews — the engineer who, in 1961, programmed the IBM 7094 to sing Daisy Bell, the first time a computer had ever produced a recognisable human voice. That moment was the direct inspiration for this patch.<br><br>The goal was to reconstruct that sound: not a sample or a recording, but a synthesised voice built from scratch in Max. When a song title is entered, a Node.js bridge sends it to the OpenAI API, which returns the note sequence as pitch, length, and velocity values. Those values are then routed through a custom synthesizer — sine oscillators, resonant filters, a PWM-driven pulse wave, and an ADSR envelope — to produce the melody.<br><br>A LoFi mode layers noise, tanh distortion, and bit degradation (down to 6-bit at 11025 Hz) to push the output closer to the texture of the original 1961 IBM recording.`,
+    process: `The Max in Max/MSP is named after Max Mathews, a pioneer of computer music at Bell Labs. In 1961, an IBM 7094 there sang Daisy Bell: John Kelly and Carol Lochbaum programmed the voice, and Mathews the accompaniment. That recording was the direct inspiration for this patch.<br><br>The goal was to echo that sound with a melody synthesised from scratch in Max, not a sample or a recording. When a song title is entered, a Node.js bridge sends it to the OpenAI API, which returns the note sequence as pitch, length, and velocity values. Those values are then routed through a custom synthesizer — sine oscillators, resonant filters, a PWM-driven pulse wave, and an ADSR envelope — to produce the melody.<br><br>A LoFi mode layers noise, tanh distortion, and bit degradation (down to 6-bit at 11025 Hz) to push the output closer to the texture of the original 1961 IBM recording.`,
     reflection: `What surprised me was how much the LoFi processing matters. Without it, the output sounds like a clean MIDI render. With the degradation chain engaged, something shifts — the sound becomes fragile in a way that feels more like memory than music.<br><br>The project also revealed how much information is carried by imperfection. The IBM 7094 didn&#39;t sound the way it did by design — it sounded that way because of hardware constraints. Simulating those constraints intentionally is a different act entirely, and that gap is worth sitting with.`,
     modes: [
       { n: '01', title: 'Song title input', sub: 'Text → OpenAI API' },
@@ -380,11 +380,11 @@ const PROJECT_DATA = {
     systemsLabel: 'Game Systems',
     noGithub: true,
     gallery: [
-      'images/week10 7.png',
-      'images/week10 8.png',
-      'images/week11 1.png',
-      'images/week11 2.png',
-      'images/week11 3.png',
+      'images/soulslike-still-1.jpg',
+      'images/soulslike-still-2.jpg',
+      'images/soulslike-still-3.jpg',
+      'images/soulslike-still-4.jpg',
+      'images/soulslike-still-5.jpg',
       'images/soulslike-51.mp4',
       'images/soulslike-71.mp4'
     ],
@@ -414,8 +414,8 @@ const PROJECT_DATA = {
 
 // Only confirmed project contexts are displayed; unknown fields remain omitted.
 const PROJECT_FACTS = {
-  accessibleweather: {type: 'Group project', context: 'Coursework · CART 484', role: 'Phone web interface and Flask server on the Raspberry Pi, phone-to-station voice control, and an AI weather forecast with offline and online modes', tools: 'Python · Flask · JavaScript · Raspberry Pi · BME680 · Ridge regression · Neural network', completion: 'January 2027'},
-  archipelago: {completion: 'January 2027', type: 'Group project', context: 'Coursework · CART 470', role: 'Map design and development, the whole opening (3D flight, folding landmarks, lettering, and sound), island pages, admin tools, and credits', tools: 'HTML · CSS · JavaScript · three.js · OpenStreetMap data'},
+  accessibleweather: {type: 'Group project · team of three', context: 'Coursework · CART 484', role: 'Phone web interface and Flask server on the Raspberry Pi, phone-to-station voice control, and an AI weather forecast with offline and online modes', tools: 'Python · Flask · JavaScript · Raspberry Pi · BME680 · Ridge regression · Neural network', completion: 'January 2027'},
+  archipelago: {completion: 'January 2027', type: 'Group project · team of five, with documentary director Liz Miller', context: 'Coursework · CART 470', role: 'Map design and development, the whole opening (3D flight, folding landmarks, lettering, and sound), island pages, admin tools, and credits', tools: 'HTML · CSS · JavaScript · three.js · OpenStreetMap data'},
   cornerset: {context: 'Coursework · CART 498', role: 'UX design, user flows, interface design, and interactive prototyping', tools: 'HTML · CSS · JavaScript'},
 
   pacman: {context: 'Coursework · CART 253', role: 'Game mechanics, variation design, and programming', tools: 'JavaScript · p5.js'},
@@ -427,8 +427,8 @@ const PROJECT_FACTS = {
   jukebox: {role: 'Patch development and sound synthesis', tools: 'Max/MSP · Node.js · OpenAI API'},
   puppet: {role: 'Illustration and animation', tools: 'Adobe Animate'},
   graphicdesign: {role: 'Negative-space composition, image collage, typography and layout'},
-  environment: {role: 'Environment design and spatial composition', tools: 'Unreal Engine 4'},
-  soulslike: {role: 'Combat systems and encounter design', tools: 'Unreal Engine 4'}
+  environment: {role: 'Scene building, spatial composition, lighting, and everything else beyond the asset pack', tools: 'Unreal Engine 4', assets: 'Environment asset pack'},
+  soulslike: {role: 'All game systems, combat, encounter design, and character rigging', tools: 'Unreal Engine 4', assets: 'Environment pack, and models and animations for the knight, skeleton, and boss'}
 };
 
 const BD = {
@@ -994,6 +994,7 @@ document.querySelectorAll('.blob').forEach(blob => {
     panel.querySelector(".panel-content").scrollTop = 0;
     panelTitle.textContent = blob.dataset.category;
     panelCount.textContent = String(JSON.parse(blob.dataset.works).length).padStart(2, '0') + ' Works';
+    document.getElementById('panel-year').textContent = blob.dataset.years || '2022-2026';
 
     const works = JSON.parse(blob.dataset.works);
     // Collect all photo items for the viewer
@@ -1503,7 +1504,7 @@ function openProject(card) {
   if (data.resource) { resource.href = data.resource; resource.textContent = data.resourceLabel; }
 
   const facts = PROJECT_FACTS[projectId] || {};
-  const labels = {type: 'Project type', context: 'Context', role: 'My contribution', tools: 'Tools', completion: 'Expected completion'};
+  const labels = {type: 'Project type', context: 'Context', role: 'My contribution', tools: 'Tools', assets: 'Assets', completion: 'Expected completion'};
   const factsEl = document.getElementById('project-facts');
   factsEl.replaceChildren();
   Object.entries(facts).forEach(([key, value]) => {
