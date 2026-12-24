@@ -55,18 +55,18 @@
       </svg>
     </div>
     <nav>
-      <a href="#" id="nav-about">About</a>
-      <a href="#" id="nav-contact">Contact</a>
+      <a href="#/about" id="nav-about">About</a>
+      <a href="#/contact" id="nav-contact">Contact</a>
     </nav>
   </header>
 
-  <div class="scene">
+  <div class="scene" role="main">
 
     <canvas id="spot-light" aria-hidden="true"></canvas>
 
-    <div class="blobs" id="blobs">
+    <div class="blobs" id="blobs" role="navigation" aria-label="Work">
 
-      <div class="blob" id="blob-photography"
+      <div class="blob" id="blob-photography" role="link" tabindex="0" aria-label="Photography"
         style="
           left: 12%; top: 36%;
           animation: fa 3.9s ease-in-out infinite;
@@ -92,7 +92,7 @@
         </div>
       </div>
 
-      <div class="blob" id="blob-design"
+      <div class="blob" id="blob-design" role="link" tabindex="0" aria-label="Interaction &amp; Design"
         style="
           left: 34%; top: 53%;
           opacity: 0;
@@ -121,7 +121,7 @@
         </div>
       </div>
 
-      <div class="blob" id="blob-other"
+      <div class="blob" id="blob-other" role="link" tabindex="0" aria-label="Creative Computing"
         style="
           left: 56%; top: 33%;
           opacity: 0;
@@ -145,7 +145,7 @@
         </div>
       </div>
 
-      <div class="blob" id="blob-game"
+      <div class="blob" id="blob-game" role="link" tabindex="0" aria-label="Game"
         style="
           left: 75%; top: 47%;
           opacity: 0;
@@ -175,18 +175,18 @@
 
   </div>
 
-  <div class="hint">Select a category to explore</div>
+  <div class="hint" aria-hidden="true">Select a category to explore</div>
 
-  <canvas id="color-flood"></canvas>
+  <canvas id="color-flood" aria-hidden="true"></canvas>
 
-  <div class="panel" id="panel">
+  <div class="panel" id="panel" role="main">
     <div class="panel-bg" id="panel-bg"></div>
     <div class="panel-strip" id="panel-strip"></div>
     <button class="close-btn" id="close-btn">← Back</button>
 
     <div class="panel-content">
       <div class="panel-header">
-        <h1 class="panel-title" id="panel-title">Photography</h1>
+        <h1 class="panel-title" id="panel-title" tabindex="-1">Photography</h1>
         <div class="panel-meta">
           <div class="panel-meta-count" id="panel-count">06 Works</div>
           <div class="panel-meta-year">2022-2026</div>
@@ -196,7 +196,7 @@
     </div>
   </div>
 
-  <div class="proj-panel" id="proj-panel">
+  <div class="proj-panel" id="proj-panel" role="main">
     <button class="proj-back" id="proj-back">← Works</button>
 
     <div class="project-actions"><button id="project-details-toggle" type="button" aria-expanded="false">About this project</button><a id="project-journal" target="_blank" rel="noopener" hidden>Process Journal ↗</a><a id="project-resource" target="_blank" rel="noopener">Open project ↗</a></div>
@@ -226,40 +226,26 @@
       </div>
 
       <div class="proj-info-col">
-        <div class="proj-tag" id="proj-tag">Game · 2024</div>
-        <h2 class="proj-title" id="proj-title">PACMAN Variation Jam</h2>
+        <div class="proj-tag" id="proj-tag"></div>
+        <h2 class="proj-title" id="proj-title" tabindex="-1" aria-level="1">Project</h2>
         <dl class="project-facts" id="project-facts"></dl>
-        <p class="proj-desc" id="proj-desc">
-          This project begins with a simple question: what happens when a familiar system starts to break?
-          <br><br>
-          Based on the classic structure of Pac-Man, I developed a series of variations that gradually distort movement, perception, and spatial logic. Each mode is not just a gameplay change, but a small experiment on how rules shape experience.
-          <br><br>
-          Instead of designing a completely new game, I chose to work within an existing system — and push it until it feels unfamiliar.
-        </p>
+        <p class="proj-desc" id="proj-desc"></p>
         <a class="proj-gh-link" id="proj-gh-link" href="#" target="_blank" rel="noopener">
           View on GitHub ↗
         </a>
 
         <div class="proj-section" id="proj-process-section">
-          <div class="proj-modes-label">Process</div>
-          <p class="proj-desc" id="proj-process">
-            The project was developed through iterative experiments. I started from the original Pac-Man mechanics, then introduced controlled disruptions — limiting vision, cloning agents, deforming the maze, and altering pacing.
-            <br><br>
-            Each iteration tested a specific question: how much can the system change before it stops being recognizable?
-          </p>
+          <div class="proj-modes-label" role="heading" aria-level="2">Process</div>
+          <p class="proj-desc" id="proj-process"></p>
         </div>
 
         <div class="proj-section" id="proj-reflection-section">
-          <div class="proj-modes-label">Reflection</div>
-          <p class="proj-desc" id="proj-reflection">
-            This project revealed how strongly players rely on learned patterns. Even small changes — like reduced visibility or slight spatial distortion — can create tension and uncertainty.
-            <br><br>
-            Looking back, the project could be pushed further by introducing more dynamic systems, such as adaptive AI or procedural level changes, allowing the game to respond to the player rather than remain fixed.
-          </p>
+          <div class="proj-modes-label" role="heading" aria-level="2">Reflection</div>
+          <p class="proj-desc" id="proj-reflection"></p>
         </div>
 
         <div class="proj-modes">
-          <div class="proj-modes-label" id="proj-systems-label">Game Modes</div>
+          <div class="proj-modes-label" id="proj-systems-label" role="heading" aria-level="2">Game Modes</div>
           <ul id="proj-modes-list"></ul>
         </div>
       </div>
@@ -269,7 +255,7 @@
 
 
   <!-- ── Photo viewer panel ── -->
-  <div class="photo-panel" id="photo-panel">
+  <div class="photo-panel" id="photo-panel" role="main">
     <button class="photo-back" id="photo-back">← Back</button>
 
     <div class="photo-viewer">
@@ -278,7 +264,7 @@
       </div>
 
       <div class="photo-meta-col">
-        <div class="photo-statement-label">Photography</div>
+        <div class="photo-statement-label" id="photo-title" role="heading" aria-level="1" tabindex="-1">Photography</div>
         <p class="photo-statement-text">I started taking photographs as a hobby in early 2026, after watching the film <em>The Secret Life of Walter Mitty</em>. I enjoy bringing my camera on walks and trips, photographing places, people, and everyday things that catch my attention.</p>
         <p class="photo-statement-text">Photography has helped me notice small details I used to walk past, like light on a building or something happening on a quiet street. It has also made me more comfortable starting conversations with people I do not know. Sometimes taking a photo gives me a chance to ask a question, hear a story, or see a place from someone else's perspective.</p>
         <p class="photo-statement-text">I am still learning, and I enjoy having a reason to go outside, meet people, and find something interesting or beautiful in everyday life. These three collections show some of my photographs, with more on Instagram.</p>
@@ -303,24 +289,24 @@
     <div class="lightbox-corner" id="lightbox-corner"><button type="button" aria-label="Close">×</button></div>
   </dialog>
   <!-- ── About / Crawl panel ── -->
-  <div class="about-panel reading-mode" id="about-panel">
+  <div class="about-panel reading-mode" id="about-panel" role="main">
     <button class="about-back" id="about-back">← Back</button>
     <button class="about-mode" id="about-mode" aria-pressed="false">Cinematic view</button>
     <div class="crawl-stage" tabindex="0" aria-label="About Tianshun Wu">
       <div class="crawl-tilt">
         <div class="crawl-scroll" id="crawl-scroll">
 
-          <div class="crawl-title">Tianshun Wu</div>
+          <div class="crawl-title" id="about-title" role="heading" aria-level="1" tabindex="-1">Tianshun Wu</div>
           <div class="crawl-subtitle">Computation Arts &nbsp;·&nbsp; Concordia University &nbsp;·&nbsp; Montréal</div>
 
-          <div class="crawl-section-label">About Me</div>
+          <div class="crawl-section-label" role="heading" aria-level="2">About Me</div>
           <p class="crawl-p">I'm Tianshun, a BFA student in Computation Arts at Concordia University in Montréal. I work with creative programming, interactive media, and games, with a background in filmmaking and graphic design. My background in digital media at Collège Jean-de-Brébeuf introduced me to visual storytelling; at Concordia, I've been exploring how code and interaction can become part of that process.</p>
-          <div class="crawl-section-label">My Practice</div>
+          <div class="crawl-section-label" role="heading" aria-level="2">My Practice</div>
           <p class="crawl-p">I'm interested in how people experience and respond to what I make. My projects range from browser games that change familiar rules to experiments that translate environmental data into sound. I enjoy building something I can try, adjusting it, and seeing how a small change in timing, layout, or feedback affects the experience.</p>
           <p class="crawl-p">I have a growing interest in designing around people's needs. Outside my project work, photography is a personal hobby I picked up in early 2026.</p>
-          <div class="crawl-section-label">Experience &amp; Background</div>
+          <div class="crawl-section-label" role="heading" aria-level="2">Experience &amp; Background</div>
           <p class="crawl-p">In 2026, I completed an AI and Innovation internship at BMW Technology Office China in Shanghai. I explored AI-assisted workflows, supported technology research, and created visual and multimedia content. I also co-organized and facilitated an internal AI workshop with activities in prompt design, image generation, and interactive prototyping. Working across these tasks gave me experience communicating technical ideas and collaborating with people from different backgrounds.</p>
-          <div class="crawl-section-label">Selected Tools</div>
+          <div class="crawl-section-label" role="heading" aria-level="2">Selected Tools</div>
           <p class="crawl-p">JavaScript, HTML/CSS, p5.js, Phaser, Max/MSP, Unreal Engine, Adobe Creative Suite, Generative AI, Prompt Design, and AI-assisted Prototyping.</p>
           <p class="crawl-p cv-quick-download"><a href="TianshunWuCV.pdf" download>Download CV ↗</a></p>
           <div class="crawl-end-mark">&#8213;</div>
@@ -355,12 +341,12 @@
   </div>
 
     <!-- ── Contact panel ── -->
-  <div class="contact-panel" id="contact-panel">
+  <div class="contact-panel" id="contact-panel" role="main">
     <div class="contact-bg"></div>
     <button class="contact-back" id="contact-back">← Back</button>
 
     <div class="contact-content">
-      <div class="contact-label">Contact</div>
+      <div class="contact-label" id="contact-title" role="heading" aria-level="1" tabindex="-1">Contact</div>
 
       <a class="contact-line contact-email" href="mailto:tianshunwus@gmail.com">
         tianshunwus@gmail.com
@@ -373,6 +359,7 @@
       <div class="contact-note">(I usually don’t answer unknown calls)</div>
     </div>
   </div>
+  <p class="sr-only" id="say" role="status"></p>
 
   <script src="script.js"></script>
 </body>

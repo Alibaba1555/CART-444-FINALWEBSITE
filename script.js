@@ -235,6 +235,10 @@ const PROJECT_DATA = {
     systemsLabel: 'About the Work',
     noGithub: true,
     gallery: ['images/La1.png','images/La2.png'],
+    alts: [
+      "Two pages: a king on his throne beside a knight, hooded men among torn banners, a red ribbon running across both, and French verses",
+      "Two pages: a king in a church in front of a stained-glass window, a crowd seen from behind, and French verses"
+    ],
     process: `In late 2022, I began exploring generative AI while it was still unfamiliar to many people around me. I deployed Stable Diffusion locally and experimented with it for this coursework project.<br><br>I selected images for their narrative relevance and visual consistency, then arranged them into spreads with the text. The main design challenge was connecting individual generated images into a coherent sequence.`,
     reflection: `This project reflects my willingness to learn unfamiliar tools early and find practical uses for them. Generating images was only one part of the process: selecting, arranging, and revising them was what turned the experiments into a coherent project.<br><br>If I developed it further, I would explore how the poem's rhythm and line breaks could shape the page layouts.`,
     modes: [
@@ -267,6 +271,9 @@ const PROJECT_DATA = {
     systemsLabel: 'About the Work',
     noGithub: true,
     gallery: ['images/P1.png'],
+    alts: [
+      "Two shadow puppets in red robes meet a warrior on horseback, in front of ink-wash mountains and under a red stage curtain"
+    ],
     process: `The shadow puppet animation was made in Adobe Animate, drawing directly from the 皮影戏 tradition — a Chinese performance form where articulated leather figures are manipulated behind a lit screen.<br><br>The characters were illustrated in an ink-wash register with hand-keyed movement. The goal was not to simulate physical puppetry accurately, but to preserve its quality of imprecision — the slight hesitation before a gesture, the way a sleeve doesn't quite follow the arm.`,
     reflection: `The most interesting constraint was the background: painting an ink-wash landscape means accepting that the image will never be exact. That looseness became the visual identity of the piece. Working within a traditional form also raised questions about what it means to adapt cultural material — how much to preserve, how much to translate.`,
     modes: [
@@ -281,6 +288,13 @@ const PROJECT_DATA = {
     systemsLabel: 'About the Work',
     noGithub: true,
     gallery: ['images/F1.png','images/F2.png','images/F3.png','images/F4.png','images/F5.png'],
+    alts: [
+      "A person sitting alone at a picnic table under large trees, seen across the roof of a parked car",
+      "A man with a beard and a cap leaning on a café table and looking to the side",
+      "Two pictures: a person writing notes beside a camera on a tripod, and a concert stage in purple and red light",
+      "On set in a living room: a camera on a tripod, one person on the sofa and one standing with headphones",
+      "A woman facing the camera between people seen from behind, in front of a red curtain, in green and pink light"
+    ],
     process: `Short film production with classmates — I worked primarily on camera operation and on-set framing decisions. The process was less about following a plan and more about staying attentive to what the scene was actually doing: when to hold a shot, when to move, when a quieter choice would carry more weight than a dynamic one.<br><br>The concert and interior scenes in particular required working quickly in low light with available sources — which made exposure and composition decisions feel immediate and consequential.`,
     reflection: `What I took away from this work was a sharper sense of when to get out of the way of what is happening in front of the camera. Good cinematography is often invisible — and that invisibility is the result of many deliberate choices.`,
     modes: [
@@ -294,6 +308,9 @@ const PROJECT_DATA = {
     tag: 'Design · 2024 · Unreal Engine 4',
     noGithub: true,
     gallery: ['images/E1.png'],
+    alts: [
+      "Two views of the scene: a long concrete corridor with steel beams, and a dark yard with corrugated metal walls and lanterns"
+    ],
     process: `I worked on the scene in Unreal Engine 4, focusing on how the arrangement of walls, overhead structures, and lighting shapes the corridor. Repeated structural elements establish depth, while material surfaces and changes in brightness give the space its industrial character.`,
     reflection: `This study explores how an environment can suggest an atmosphere before a player encounters a character or story. Lighting and spatial rhythm are central to how the corridor feels and where the eye travels.`,
     modes: []
@@ -304,6 +321,9 @@ const PROJECT_DATA = {
     systemsLabel: 'Features',
     noGithub: false,
     gallery: ['images/O1.png'],
+    alts: [
+      "The website: a search field with duck, butter, garlic and baguette, and below it the generated recipe"
+    ],
     process: `The idea was simple: instead of searching for a recipe and then checking if you have the ingredients, reverse the process entirely. You enter what you already have — a few items, however odd the combination — and the site generates a fitting recipe on the spot.<br><br>Under the hood, the input (ingredients + cuisine preference + dietary flags) is assembled into a structured prompt and sent to the OpenAI API. The response is parsed and rendered as a clean recipe card with ingredients, step-by-step instructions, and estimated preparation time.`,
     reflection: `What surprised me was how much the framing of the prompt matters. Early versions returned generic results; tightening the instruction structure — specifying format, tone, and constraints — made the output dramatically more useful and consistent.<br><br>The project also raised an interesting design question: how do you make an AI-generated result feel trustworthy? Small details like structured layout, estimated times, and dietary labels helped the output feel considered rather than arbitrary.`,
     modes: [
@@ -320,6 +340,9 @@ const PROJECT_DATA = {
     systemsLabel: 'Sound Sources',
     noGithub: true,
     gallery: ['images/O2.png'],
+    alts: [
+      "The Max/MSP patch: many small boxes joined by lines that lead to one audio output"
+    ],
     process: `O2 is a real-time city sound system built in Max/MSP. Air quality data is pulled live from any city via API — pollutants like NO₂, PM2.5, CO, and ozone are each mapped to distinct sound textures and layered together.<br><br>A heavily polluted city generates industrial noise, low-frequency hum, and synthetic interference. A clean city produces wind, birdsong, and open natural tones. All values are summed into a single continuous audio output — a sonic portrait of a city's atmosphere at that exact moment.`,
     reflection: `What interested me most was the question of legibility: can someone hear pollution without being told what they are listening to? I used dense, mechanical textures to suggest pollution, but whether listeners interpret them as intended remains a question for future testing.<br><br>The project also raised questions about data as material. Rather than visualising air quality, sonifying it forces a different kind of attention — duration, texture, and change over time become the medium.`,
     modes: [
@@ -337,6 +360,9 @@ const PROJECT_DATA = {
     systemsLabel: 'Signal Chain',
     noGithub: true,
     gallery: ['images/O3.png'],
+    alts: [
+      "The Max/MSP patch: connected boxes for the notes and the synthesizer, with a short guide and a list of songs at the side"
+    ],
     process: `The name Max/MSP comes from Max Mathews — the engineer who, in 1961, programmed the IBM 7094 to sing Daisy Bell, the first time a computer had ever produced a recognisable human voice. That moment was the direct inspiration for this patch.<br><br>The goal was to reconstruct that sound: not a sample or a recording, but a synthesised voice built from scratch in Max. When a song title is entered, a Node.js bridge sends it to the OpenAI API, which returns the note sequence as pitch, length, and velocity values. Those values are then routed through a custom synthesizer — sine oscillators, resonant filters, a PWM-driven pulse wave, and an ADSR envelope — to produce the melody.<br><br>A LoFi mode layers noise, tanh distortion, and bit degradation (down to 6-bit at 11025 Hz) to push the output closer to the texture of the original 1961 IBM recording.`,
     reflection: `What surprised me was how much the LoFi processing matters. Without it, the output sounds like a clean MIDI render. With the degradation chain engaged, something shifts — the sound becomes fragile in a way that feels more like memory than music.<br><br>The project also revealed how much information is carried by imperfection. The IBM 7094 didn&#39;t sound the way it did by design — it sounded that way because of hardware constraints. Simulating those constraints intentionally is a different act entirely, and that gap is worth sitting with.`,
     modes: [
@@ -361,6 +387,15 @@ const PROJECT_DATA = {
       'images/week11 3.png',
       'images/soulslike-51.mp4',
       'images/soulslike-71.mp4'
+    ],
+    alts: [
+      "The knight with a sword in front of a stone bridge and a stairway at night",
+      "The knight facing a skeleton on a garden path at night",
+      "A tall pale demon with horns in front of a door lit by a lantern",
+      "A skeleton in a round stone hall",
+      "A dark corner of a yard with sacks and a cart, lit by a lantern",
+      "Clip: the knight fights a skeleton on a dark path",
+      "Clip: the knight runs through an iron gate and fights the tall pale demon"
     ],
     posters: {'images/soulslike-51.mp4': 'images/soulslike-51-poster.jpg', 'images/soulslike-71.mp4': 'images/soulslike-71-poster.jpg'},
     process: `This project was first created as an early prototype in 2023, but at that time it remained unfinished. Recently, I returned to it and finally had the chance to turn it into a more complete playable experience.<br><br>The main focus was building a combat loop that feels heavier and more deliberate. I developed a moveset with two light attacks and four heavy combo attacks, while also adding a dodge roll so the player could avoid enemy attacks and create openings.<br><br>The overall structure is linear: the player progresses from point A to point B through a sequence of encounters. Rather than building a large world, I focused on creating a small but complete slice of a soul-like experience.`,
@@ -543,6 +578,7 @@ void main() { gl_Position = vec4(vec2(gl_VertexID % 2, gl_VertexID / 2) * 4. - 1
   const ORDER = [1, 2, 3, 2, 1, 0], hovers = window.matchMedia('(hover: hover)');      // Interaction & Design has the first solo
   const scene = document.querySelector('.scene'), names = document.createElement('div');
   names.className = 'names';                                   // above the dark, so that they can always be read
+  names.setAttribute('aria-hidden', 'true');                   // a screen reader finds them on the shapes
   scene.append(names);
   // How far a light is open, by the seconds since its shape left or began to come back
   const LEAVES = [[0, 1], [.12, 1.05], [.56, .2]], COMES = [[.1, .2], [.52, 1.06], [1, 1]];
@@ -612,7 +648,7 @@ void main() { gl_Position = vec4(vec2(gl_VertexID % 2, gl_VertexID / 2) * 4. - 1
 
     // Whose light is the brightest?
     const flying = shapes.find(({blob}) => blob.classList.contains('flying-js'));
-    const chosen = !flying && hovers.matches && shapes.find(({blob}) => blob.matches(':hover'));
+    const chosen = !flying && shapes.find(({blob}) => blob.matches(':focus-visible') || hovers.matches && blob.matches(':hover'));
     if (flying) {
       flying.course = lastFlight.back ? COMES : LEAVES;
       flying.from = (lastFlight.back || lastFlight.left) / 1000;
@@ -818,9 +854,11 @@ const homeScene = document.querySelector('.scene');
 function setHomeAvailable(available) {
   homeHeader.inert = !available;
   homeScene.inert = !available;
+  if (available) standAt(cameFrom);
 }
 const sectionParts = () => [panel.querySelector('.panel-header'), ...worksGrid.children];
 let activeBlob = null;
+let cameFrom = null, cardOpened = null;      // where the page in front was opened: a shape or link at home, a row of the list
 let lastFlight = {};
 
 function flyBlob(blob) {
@@ -971,8 +1009,8 @@ document.querySelectorAll('.blob').forEach(blob => {
       const n = String(i + 1).padStart(2, '0');
       const isEarlier = splitSection && !w.recent;
       let heading = '';
-      if (splitSection && i === 0) heading = `<div class="works-group-label">Recent work</div>`;
-      if (isEarlier && !earlierShown) { earlierShown = true; heading = `<div class="works-group-label works-group-earlier">Earlier work</div>`; }
+      if (splitSection && i === 0) heading = `<div class="works-group-label" role="heading" aria-level="2">Recent work</div>`;
+      if (isEarlier && !earlierShown) { earlierShown = true; heading = `<div class="works-group-label works-group-earlier" role="heading" aria-level="2">Earlier work</div>`; }
       return heading + renderWork(w, n, isEarlier, i);
     }).join('');
 
@@ -987,17 +1025,17 @@ document.querySelectorAll('.blob').forEach(blob => {
                 </div>`;
       }
       if (w.project) {
-        return `<div class="work-card featured${isEarlier ? ' earlier' : (splitSection ? ' recent' : '')}" data-project="${w.project}"
+        return `<div class="work-card featured${isEarlier ? ' earlier' : (splitSection ? ' recent' : '')}" role="link" tabindex="0" data-project="${w.project}"
                      data-play="${w.play || ''}" data-github="${w.github || ''}"
                      data-title="${w.title}" data-desc="${w.desc || ''}"
                      data-year="${w.year}" data-img="${w.img || ''}">
-                  <div class="work-card-ghost">${n}</div>
+                  <div class="work-card-ghost" aria-hidden="true">${n}</div>
                   <div class="work-card-body">
-                    <div class="work-card-title">${w.title}</div>
+                    <div class="work-card-title" role="heading" aria-level="3">${w.title}</div>
                     ${PROJECT_DATA[w.project]?.summary ? `<p class="work-card-summary">${PROJECT_DATA[w.project].summary}</p>` : ''}
                     ${w.status ? `<div class="work-status"><span class="work-status-badge"><span aria-hidden="true">✦</span> IN PROGRESS</span><span class="work-status-date">Expected completion · ${w.expected}</span></div>` : ''}
                     <div class="work-card-year">${w.year}</div>
-                    <div class="work-card-cta">${w.play && w.play !== '#' ? 'Try prototype ↗' : 'View project ↗'}</div>
+                    <div class="work-card-cta" aria-hidden="true">${w.play && w.play !== '#' ? 'Try prototype ↗' : 'View project ↗'}</div>
                   </div>
                 </div>`;
       }
@@ -1031,6 +1069,7 @@ const liveOpen = document.getElementById('live-open');
 // Gallery state
 let galleryImages = [];
 let galleryCaptions = [];
+let galleryAlts = [];         // what the pictures without a caption show, for screen readers
 let galleryPosters = {};
 let galleryIndex  = 0;
 let galleryWanted = null;     // the picture asked for, while it loads or others still move
@@ -1109,8 +1148,9 @@ function loadStill(at) {
   const still = stillOf(galleryImages[at % galleryImages.length], galleryPosters);
   return still ? loadPicture(still).catch(() => {}) : Promise.resolve();
 }
+const pictureText = at => galleryCaptions[at] || galleryAlts[at] || '';
 function changePicture(at, by) {
-  const src = galleryImages[at], clip = isClip(src), caption = galleryCaptions[at] || '';
+  const src = galleryImages[at], clip = isClip(src), caption = pictureText(at);
   const slide = by && !calm.matches, before = mediaWrap.offsetHeight;
   const leaving = slide ? takePictureOut() : null;
   galleryIndex = at;
@@ -1200,7 +1240,9 @@ function finishGallery() {
 }
 function stepGallery(by) {
   stopGalleryAuto();
-  showGalleryFrame((galleryWanted ?? galleryIndex) + by);
+  const count = galleryImages.length, idx = (galleryWanted ?? galleryIndex) + by, at = ((idx % count) + count) % count;
+  showGalleryFrame(idx);
+  document.getElementById('say').textContent = `${at + 1} of ${count}. ${pictureText(at)}`;
 }
 
 // At rest: the next picture loads, and where the gallery runs by itself it follows in a while.
@@ -1222,6 +1264,7 @@ let frameFallback, projectCleanup;
 // closes the project instead of stepping back inside the embedded game.
 function setFrameSrc(url) {
   const target = url || 'about:blank';
+  gameFrame.inert = !url;                     // an empty frame is no place to stop at
   try { gameFrame.contentWindow.location.replace(target); }
   catch (e) { gameFrame.src = target; }
 }
@@ -1294,6 +1337,7 @@ async function openLive() {
   try { localStorage.getItem('atlas-lang') ?? localStorage.setItem('atlas-lang', 'EN'); } catch (e) {}
 
   newFrame();
+  gameFrame.title = document.getElementById('proj-title').textContent + ', live site';
   const {frame} = livePlaces().site;           // it loads at the size it will have
   gameFrame.style.cssText = `width:${frame.width - 2}px;height:${frame.height - 2}px`;
   const address = await liveAddress(liveProject.live[galleryIndex]);
@@ -1530,6 +1574,7 @@ function openProject(card) {
     // ── Image gallery mode ──────────────────────────────────────
     galleryImages = data.gallery;
     galleryCaptions = data.captions || [];
+    galleryAlts = data.alts || [];
     galleryPosters = data.posters || {};
     galleryIndex  = 0;
 
@@ -1544,7 +1589,7 @@ function openProject(card) {
     const nav = document.createElement('div');
     nav.className = 'gallery-nav';
     nav.hidden = galleryImages.length < 2;
-    nav.innerHTML = `<button class="gal-prev">&#8592;</button><button class="gal-next">&#8594;</button>`;
+    nav.innerHTML = `<button class="gal-prev" aria-label="Previous picture">&#8592;</button><button class="gal-next" aria-label="Next picture">&#8594;</button>`;
     document.querySelector('.proj-play-wrap').appendChild(nav);
 
     nav.querySelector('.gal-prev').addEventListener('click', () => stepGallery(-1));
@@ -1560,6 +1605,7 @@ function openProject(card) {
     ghExternal.href = play;
     ghExternal.textContent = 'Open in new tab ↗';
     newFrame();
+    gameFrame.title = title;
     galleryPending = setTimeout(() => {
       setFrameSrc(play);
       const hide = () => gamePH.classList.add('hidden');
@@ -2111,7 +2157,7 @@ function openProjectPicture() {
   const at = galleryImages.map((src, i) => i).filter(i => !isClip(galleryImages[i]));   // clips stay on the page
   openLightbox({
     at: at.indexOf(galleryIndex),
-    items: at.map(i => ({src: galleryImages[i], order: `${i + 1} / ${galleryImages.length}`, text: galleryCaptions[i] || ''})),
+    items: at.map(i => ({src: galleryImages[i], order: `${i + 1} / ${galleryImages.length}`, text: galleryCaptions[i] || '', name: galleryAlts[i]})),
     element: () => demoImage,
     step: n => showGalleryFrame(at[n], true),
     settle: () => { if (galleryMotion.length) finishGallery(); },
@@ -2675,6 +2721,52 @@ async function driveTo(target) {
   // (Not when another step has been taken meanwhile: that one comes next.)
   if (!syncing?.again && location.hash !== (uiRoute ? '#/' + uiRoute : '')) history.replaceState(history.state, '', urlFor(uiRoute));
 }
+
+/* ── Keyboard and screen readers ──────────────────────────────
+   The shapes and the rows of works are links: Tab reaches them, Enter opens
+   them, Esc goes back, and the left and right arrows change the picture. Only
+   the page in front can be reached. When it opens, its title is read out; on
+   the way back the keyboard stands again where the page was opened. */
+const PAGES = [                              // the one in front comes first
+  [projPanel, 'proj-title'], [photoPanel, 'photo-title'], [panel, 'panel-title'],
+  [aboutPanel, 'about-title', 'About'], [contactPanel, 'contact-title']
+].map(([el, id, name]) => ({el, title: document.getElementById(id), name}));
+const siteTitle = document.title;
+let inFront = null;
+function standAt(...places) {
+  for (const place of places) {
+    place?.focus({preventScroll: true});     // the pages move by themselves
+    if (place && document.activeElement === place) return;
+  }
+}
+function lookInFront() {
+  const page = PAGES.find(({el}) => el.classList.contains('active')), before = inFront;
+  if (page === before) return;
+  inFront = page;
+  PAGES.forEach(({el}) => { el.inert = el !== page?.el; });
+  document.title = page ? `${page.name || page.title.textContent} — Tianshun Wu` : siteTitle;
+  if (!page) return;                         // at home: setHomeAvailable
+  if (!before) cameFrom = page.el === aboutPanel ? navAbout : page.el === contactPanel ? navContact : activeBlob;
+  if (page.el === projPanel) cardOpened = worksGrid.querySelector(`[data-project="${currentProjectId}"]`);
+  if (before?.el === projPanel && page.el === panel) standAt(cardOpened);
+  else standAt(page.title, page.el.querySelector('button'));      // the title can be hidden, as in Corner Set
+}
+lookInFront();
+PAGES.forEach(({el}) => new MutationObserver(lookInFront).observe(el, {attributeFilter: ['class']}));
+
+document.addEventListener('keydown', e => {
+  if (e.defaultPrevented || e.repeat || e.altKey || e.ctrlKey || e.metaKey || lightbox.open) return;
+  if (e.key === 'Enter' && e.target.matches?.('.blob, .work-card.featured')) {
+    e.preventDefault();
+    e.target.click();
+  } else if (inFront?.el === projPanel) {
+    const by = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
+    if (by && galleryImages.length > 1 && liveState !== 'on' && !e.target.closest('video')) { e.preventDefault(); stepGallery(by); }
+    if (e.key !== 'Escape') return;
+    if (projPanel.classList.contains('details-open')) document.getElementById('project-details-toggle').click();
+    else projBack.click();
+  } else if (inFront?.el === panel && e.key === 'Escape') closeBtn.click();
+});
 
 // Opening the site at an address: let the home scene appear, then go there.
 history.replaceState({pf: 1, depth: 0}, '', location.href);
